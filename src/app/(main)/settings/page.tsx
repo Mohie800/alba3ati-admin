@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CheckCircle2, AlertCircle, Save } from "lucide-react";
-import { cn } from "@/lib/utils";
+import Toggle from "@/components/ui/toggle";
 import api from "@/lib/api";
 
 interface CommunityPlatform {
@@ -58,43 +58,6 @@ interface AppSettings {
   weeklyLeaderboard?: WeeklyLeaderboardConfig;
   communityLinks: CommunityLinks;
   updatedAt: string;
-}
-
-function Toggle({
-  checked,
-  onChange,
-  tone = "default",
-  disabled,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  tone?: "default" | "destructive";
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50",
-        checked
-          ? tone === "destructive"
-            ? "bg-destructive"
-            : "bg-primary"
-          : "bg-muted",
-      )}
-    >
-      <span
-        className={cn(
-          "inline-block h-5 w-5 transform rounded-full bg-background shadow ring-0 transition-transform",
-          checked ? "translate-x-5" : "translate-x-0.5",
-        )}
-      />
-    </button>
-  );
 }
 
 export default function SettingsPage() {
