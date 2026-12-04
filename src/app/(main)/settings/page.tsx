@@ -27,6 +27,7 @@ interface CommunityPlatform {
 interface CommunityLinks {
   enabled: boolean;
   whatsapp: CommunityPlatform;
+  facebook: CommunityPlatform;
   telegram: CommunityPlatform;
   discord: CommunityPlatform;
 }
@@ -111,6 +112,8 @@ export default function SettingsPage() {
   const [communityEnabled, setCommunityEnabled] = useState(false);
   const [whatsappUrl, setWhatsappUrl] = useState("");
   const [whatsappEnabled, setWhatsappEnabled] = useState(false);
+  const [facebookUrl, setFacebookUrl] = useState("");
+  const [facebookEnabled, setFacebookEnabled] = useState(false);
   const [telegramUrl, setTelegramUrl] = useState("");
   const [telegramEnabled, setTelegramEnabled] = useState(false);
   const [discordUrl, setDiscordUrl] = useState("");
@@ -155,6 +158,8 @@ export default function SettingsPage() {
       setCommunityEnabled(cl.enabled || false);
       setWhatsappUrl(cl.whatsapp?.url || "");
       setWhatsappEnabled(cl.whatsapp?.enabled || false);
+      setFacebookUrl(cl.facebook?.url || "");
+      setFacebookEnabled(cl.facebook?.enabled || false);
       setTelegramUrl(cl.telegram?.url || "");
       setTelegramEnabled(cl.telegram?.enabled || false);
       setDiscordUrl(cl.discord?.url || "");
@@ -191,6 +196,7 @@ export default function SettingsPage() {
     if (!isValidUrl(playStoreUrl)) return setSaveError("Invalid Play Store URL");
     if (!isValidUrl(appStoreUrl)) return setSaveError("Invalid App Store URL");
     if (!isValidUrl(whatsappUrl)) return setSaveError("Invalid WhatsApp URL");
+    if (!isValidUrl(facebookUrl)) return setSaveError("Invalid Facebook URL");
     if (!isValidUrl(telegramUrl)) return setSaveError("Invalid Telegram URL");
     if (!isValidUrl(discordUrl)) return setSaveError("Invalid Discord URL");
 
@@ -222,6 +228,7 @@ export default function SettingsPage() {
         communityLinks: {
           enabled: communityEnabled,
           whatsapp: { url: whatsappUrl, enabled: whatsappEnabled },
+          facebook: { url: facebookUrl, enabled: facebookEnabled },
           telegram: { url: telegramUrl, enabled: telegramEnabled },
           discord: { url: discordUrl, enabled: discordEnabled },
         },
@@ -690,6 +697,27 @@ export default function SettingsPage() {
                   placeholder="https://chat.whatsapp.com/..."
                   value={whatsappUrl}
                   onChange={(e) => setWhatsappUrl(e.target.value)}
+                />
+              </div>
+
+              {/* Facebook */}
+              <div className="rounded-lg border p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-medium flex items-center gap-2">
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-[#1877F2]">
+                      <path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z" />
+                    </svg>
+                    Facebook
+                  </span>
+                  <Toggle
+                    checked={facebookEnabled}
+                    onChange={setFacebookEnabled}
+                  />
+                </div>
+                <Input
+                  placeholder="https://www.facebook.com/groups/..."
+                  value={facebookUrl}
+                  onChange={(e) => setFacebookUrl(e.target.value)}
                 />
               </div>
 
