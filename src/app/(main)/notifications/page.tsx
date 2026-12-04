@@ -46,7 +46,7 @@ interface Notification {
   _id: string;
   title: string;
   body: string;
-  type: "broadcast" | "targeted" | "segment" | "contact_response";
+  type: "broadcast" | "targeted" | "segment" | "contact_response" | "game_forming";
   recipientCount: number;
   audience?: Audience | null;
   sentBy: { username: string } | null;
@@ -274,6 +274,12 @@ export default function NotificationsPage() {
           Contact Response
         </Badge>
       );
+    if (type === "game_forming")
+      return (
+        <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/15">
+          Game Starting (auto)
+        </Badge>
+      );
     if (type === "segment")
       return (
         <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/15">
@@ -380,6 +386,7 @@ export default function NotificationsPage() {
             { value: "targeted", label: "Targeted" },
             { value: "segment", label: "Segment" },
             { value: "contact_response", label: "Contact reply" },
+            { value: "game_forming", label: "Game starting (auto)" },
           ]}
         />
         <FilterDateRange

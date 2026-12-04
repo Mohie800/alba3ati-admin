@@ -10,6 +10,13 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CheckCircle2, AlertCircle, Save } from "lucide-react";
 import Toggle from "@/components/ui/toggle";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import api from "@/lib/api";
 
 interface CommunityPlatform {
@@ -45,6 +52,15 @@ interface WeeklyLeaderboardConfig {
   thirdReward: number;
 }
 
+interface PublicRoomPushConfig {
+  enabled: boolean;
+  minPlayers: number;
+  cooldownMinutes: number;
+  fromHour: number;
+  toHour: number;
+  audience: "all" | "new";
+}
+
 interface AppSettings {
   forceUpdate: boolean;
   minVersion: string;
@@ -56,6 +72,7 @@ interface AppSettings {
   coinRewards: CoinRewards;
   referral?: ReferralConfig;
   weeklyLeaderboard?: WeeklyLeaderboardConfig;
+  publicRoomPush?: PublicRoomPushConfig;
   communityLinks: CommunityLinks;
   updatedAt: string;
 }
@@ -83,6 +100,14 @@ export default function SettingsPage() {
   const [maxPerReferrer, setMaxPerReferrer] = useState(0);
   const [weeklyEnabled, setWeeklyEnabled] = useState(true);
   const [weeklyRewards, setWeeklyRewards] = useState([500, 300, 150]);
+  const [roomPush, setRoomPush] = useState<PublicRoomPushConfig>({
+    enabled: true,
+    minPlayers: 3,
+    cooldownMinutes: 60,
+    fromHour: 12,
+    toHour: 24,
+    audience: "all",
+  });
   const [communityEnabled, setCommunityEnabled] = useState(false);
   const [whatsappUrl, setWhatsappUrl] = useState("");
   const [whatsappEnabled, setWhatsappEnabled] = useState(false);
@@ -125,6 +150,7 @@ export default function SettingsPage() {
         wl?.secondReward ?? 300,
         wl?.thirdReward ?? 150,
       ]);
+      if (s.publicRoomPush) setRoomPush(s.publicRoomPush);
       const cl = s.communityLinks || {};
       setCommunityEnabled(cl.enabled || false);
       setWhatsappUrl(cl.whatsapp?.url || "");
@@ -192,6 +218,7 @@ export default function SettingsPage() {
           secondReward: weeklyRewards[1],
           thirdReward: weeklyRewards[2],
         },
+        publicRoomPush: roomPush,
         communityLinks: {
           enabled: communityEnabled,
           whatsapp: { url: whatsappUrl, enabled: whatsappEnabled },
@@ -478,6 +505,83 @@ export default function SettingsPage() {
                     <p className="text-xs text-muted-foreground mt-1">Coins</p>
                   </div>
                 ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Game-forming push */}
+          <Card id="room-push" className="scroll-mt-6">
+            <CardHeader>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <CardTitle className="flex items-center gap-2.5">
+                    &quot;Game Starting&quot; Push
+                    <Badge variant={roomPush.enabled ? "default" : "secondary"}>
+                      {roomPush.enabled ? "On" : "Off"}
+                    </Badge>
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground mt-1.5">
+                    When a public room reaches the player count below, players
+                    who aren&apos;t in a room get a push to join it. Once per
+                    room, at most once per cooldown. Players can turn it off in
+                    the app&apos;s settings (public rooms notifications).
+                  </p>
+                </div>
+                <Toggle
+                  checked={roomPush.enabled}
+                  onChange={(enabled) => setRoomPush((p) => ({ ...p, enabled }))}
+                />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 gap-4">
+                {(
+                  [
+                    ["minPlayers", "Players in room", "Send when this many have joined", 2, 20],
+                    ["cooldownMinutes", "Cooldown (minutes)", "Minimum gap between two pushes", 0, 1440],
+                    ["fromHour", "From hour", "Khartoum time, 0–24", 0, 24],
+                    ["toHour", "To hour", "Khartoum time, 24 = midnight", 0, 24],
+                  ] as const
+                ).map(([key, label, hint, min, max]) => (
+                  <div key={key}>
+                    <label className="text-sm font-medium mb-1.5 block">
+                      {label}
+                    </label>
+                    <Input
+                      type="number"
+                      min={min}
+                      max={max}
+                      value={roomPush[key]}
+                      onChange={(e) =>
+                        setRoomPush((p) => ({ ...p, [key]: Number(e.target.value) }))
+                      }
+                      disabled={!roomPush.enabled}
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">{hint}</p>
+                  </div>
+                ))}
+                <div className="col-span-2">
+                  <label className="text-sm font-medium mb-1.5 block">
+                    Who gets it
+                  </label>
+                  <Select
+                    value={roomPush.audience}
+                    onValueChange={(v) =>
+                      setRoomPush((p) => ({ ...p, audience: v as "all" | "new" }))
+                    }
+                    disabled={!roomPush.enabled}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All players</SelectItem>
+                      <SelectItem value="new">
+                        Only players who never finished an online game
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </CardContent>
           </Card>
