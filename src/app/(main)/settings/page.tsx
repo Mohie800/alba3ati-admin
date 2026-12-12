@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CheckCircle2, AlertCircle, Save } from "lucide-react";
+import { CheckCircle2, AlertCircle, Save, RefreshCw } from "lucide-react";
 import Toggle from "@/components/ui/toggle";
 import {
   Select,
@@ -62,7 +62,22 @@ interface PublicRoomPushConfig {
   audience: "all" | "new";
 }
 
+type AuthMode = "off" | "soft" | "enforce";
+
+interface AuthCounts {
+  withToken: number;
+  withoutToken: number;
+  rejected: number;
+}
+
+interface AuthStats {
+  since: string;
+  http: AuthCounts;
+  sockets: AuthCounts;
+}
+
 interface AppSettings {
+  authMode?: AuthMode;
   forceUpdate: boolean;
   minVersion: string;
   updateMessage: string;
@@ -119,10 +134,22 @@ export default function SettingsPage() {
   const [discordUrl, setDiscordUrl] = useState("");
   const [discordEnabled, setDiscordEnabled] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [authMode, setAuthMode] = useState<AuthMode>("off");
+  const [authStats, setAuthStats] = useState<AuthStats | null>(null);
 
   useEffect(() => {
     fetchSettings();
+    fetchAuthStats();
   }, []);
+
+  const fetchAuthStats = async () => {
+    try {
+      const { data } = await api.get("/admin/auth-stats");
+      setAuthStats(data.data);
+    } catch {
+      /* handled by interceptor */
+    }
+  };
 
   const fetchSettings = async () => {
     try {
@@ -136,6 +163,7 @@ export default function SettingsPage() {
       setAppStoreUrl(s.appStoreUrl);
       setMaintenanceMode(s.maintenanceMode);
       setMaintenanceMessage(s.maintenanceMessage);
+      setAuthMode(s.authMode ?? "off");
       const cr = s.coinRewards || {};
       setGameComplete(cr.gameComplete ?? 10);
       setGameWin(cr.gameWin ?? 20);
@@ -211,6 +239,7 @@ export default function SettingsPage() {
         appStoreUrl,
         maintenanceMode,
         maintenanceMessage,
+        authMode,
         coinRewards: { gameComplete, gameWin, adReward, maxAdsPerDay },
         referral: {
           enabled: referralEnabled,
@@ -327,6 +356,108 @@ export default function SettingsPage() {
                 dir="rtl"
                 rows={2}
               />
+            </CardContent>
+          </Card>
+
+          {/* Player login tokens */}
+          <Card id="auth" className="scroll-mt-6">
+            <CardHeader>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <CardTitle className="flex items-center gap-2.5">
+                    Player Login Tokens
+                    <Badge
+                      variant={
+                        authMode === "enforce"
+                          ? "destructive"
+                          : authMode === "soft"
+                            ? "default"
+                            : "secondary"
+                      }
+                    >
+                      {authMode === "enforce"
+                        ? "Required"
+                        : authMode === "soft"
+                          ? "Checked when sent"
+                          : "Off"}
+                    </Badge>
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground mt-1.5">
+                    Whether the server checks that a request really comes from
+                    the player it names (shop, coins, friends, voice, joining
+                    rooms). &quot;Required&quot; blocks apps without the token
+                    update, so turn it on together with the force update.
+                  </p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Select
+                value={authMode}
+                onValueChange={(v) => setAuthMode(v as AuthMode)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="off">Off: nothing is checked</SelectItem>
+                  <SelectItem value="soft">
+                    Checked when sent: old apps still work
+                  </SelectItem>
+                  <SelectItem value="enforce">
+                    Required: requests without a token are refused
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+
+              <div className="rounded-lg border p-3.5">
+                <div className="flex items-center justify-between gap-3 mb-2.5">
+                  <span className="text-sm font-medium">
+                    Since the server started
+                    {authStats && (
+                      <span className="text-muted-foreground font-normal">
+                        {" "}
+                        ({new Date(authStats.since).toLocaleString()})
+                      </span>
+                    )}
+                  </span>
+                  <Button variant="outline" size="sm" onClick={fetchAuthStats}>
+                    <RefreshCw size={13} className="mr-1.5" />
+                    Refresh
+                  </Button>
+                </div>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-muted-foreground text-left">
+                      <th className="font-normal py-1"></th>
+                      <th className="font-normal py-1">With token</th>
+                      <th className="font-normal py-1">Without</th>
+                      <th className="font-normal py-1">Refused</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(["http", "sockets"] as const).map((k) => (
+                      <tr key={k} className="border-t">
+                        <td className="py-1.5">
+                          {k === "http" ? "Requests" : "Connections"}
+                        </td>
+                        <td className="py-1.5 tabular-nums">
+                          {authStats?.[k].withToken ?? "–"}
+                        </td>
+                        <td className="py-1.5 tabular-nums">
+                          {authStats?.[k].withoutToken ?? "–"}
+                        </td>
+                        <td className="py-1.5 tabular-nums">
+                          {authStats?.[k].rejected ?? "–"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Counted only while the mode is not Off.
+                </p>
+              </div>
             </CardContent>
           </Card>
 
