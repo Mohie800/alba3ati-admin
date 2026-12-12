@@ -32,12 +32,26 @@ interface CommunityLinks {
   discord: CommunityPlatform;
 }
 
+type AdRewardSource = "client" | "ssv";
+
 interface CoinRewards {
   gameComplete: number;
   gameWin: number;
   adReward: number;
   maxAdsPerDay: number;
+  adRewardSource?: AdRewardSource;
 }
+
+interface AdSsvStats {
+  source: AdRewardSource;
+  callbacks: Record<string, number>;
+  networks: { id: string | null; n: number }[];
+  clientClaims: number;
+  rejectedSinceStart: number;
+}
+
+// AdMob ad source ids (the callback's ad_network); others show as the raw id.
+const AD_NETWORKS: Record<string, string> = { "5450213213286189855": "AdMob" };
 
 interface ReferralConfig {
   enabled: boolean;
@@ -136,11 +150,23 @@ export default function SettingsPage() {
   const [saveError, setSaveError] = useState("");
   const [authMode, setAuthMode] = useState<AuthMode>("off");
   const [authStats, setAuthStats] = useState<AuthStats | null>(null);
+  const [adRewardSource, setAdRewardSource] = useState<AdRewardSource>("client");
+  const [adSsv, setAdSsv] = useState<AdSsvStats | null>(null);
 
   useEffect(() => {
     fetchSettings();
     fetchAuthStats();
+    fetchAdSsv();
   }, []);
+
+  const fetchAdSsv = async () => {
+    try {
+      const { data } = await api.get("/admin/ad-ssv-stats");
+      setAdSsv(data.data);
+    } catch {
+      /* handled by interceptor */
+    }
+  };
 
   const fetchAuthStats = async () => {
     try {
@@ -169,6 +195,7 @@ export default function SettingsPage() {
       setGameWin(cr.gameWin ?? 20);
       setAdReward(cr.adReward ?? 15);
       setMaxAdsPerDay(cr.maxAdsPerDay ?? 5);
+      setAdRewardSource(cr.adRewardSource ?? "client");
       const rf = s.referral;
       setReferralEnabled(rf?.enabled ?? true);
       setReferrerReward(rf?.referrerReward ?? 100);
@@ -240,7 +267,7 @@ export default function SettingsPage() {
         maintenanceMode,
         maintenanceMessage,
         authMode,
-        coinRewards: { gameComplete, gameWin, adReward, maxAdsPerDay },
+        coinRewards: { gameComplete, gameWin, adReward, maxAdsPerDay, adRewardSource },
         referral: {
           enabled: referralEnabled,
           referrerReward,
@@ -526,6 +553,79 @@ export default function SettingsPage() {
                   <p className="text-xs text-muted-foreground mt-1">
                     Daily ad watch limit
                   </p>
+                </div>
+              </div>
+
+              <div className="mt-5 space-y-3">
+                <label className="text-sm font-medium block">
+                  Who pays ad rewards
+                </label>
+                <Select
+                  value={adRewardSource}
+                  onValueChange={(v) => setAdRewardSource(v as AdRewardSource)}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="client">
+                      The app says it watched (not verified)
+                    </SelectItem>
+                    <SelectItem value="ssv">
+                      Google&apos;s signed callback only (verified)
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Switch to verified only once the callbacks below match the
+                  app&apos;s claims for every ad network. Apps without the
+                  update can&apos;t get ad coins after the switch.
+                </p>
+
+                <div className="rounded-lg border p-3.5">
+                  <div className="flex items-center justify-between gap-3 mb-2.5">
+                    <span className="text-sm font-medium">Last 24 hours</span>
+                    <Button variant="outline" size="sm" onClick={fetchAdSsv}>
+                      <RefreshCw size={13} className="mr-1.5" />
+                      Refresh
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                    <span className="text-muted-foreground">Unverified claims paid</span>
+                    <span className="tabular-nums">{adSsv?.clientClaims ?? "–"}</span>
+                    <span className="text-muted-foreground">Verified callbacks</span>
+                    <span className="tabular-nums">
+                      {adSsv
+                        ? Object.values(adSsv.callbacks).reduce((a, b) => a + b, 0)
+                        : "–"}
+                    </span>
+                    {adSsv &&
+                      Object.entries(adSsv.callbacks).map(([status, n]) => (
+                        <div key={status} className="contents">
+                          <span className="text-muted-foreground pl-3">{status}</span>
+                          <span className="tabular-nums">{n}</span>
+                        </div>
+                      ))}
+                    <span className="text-muted-foreground">
+                      Refused (since server start)
+                    </span>
+                    <span className="tabular-nums">
+                      {adSsv?.rejectedSinceStart ?? "–"}
+                    </span>
+                  </div>
+                  {adSsv && adSsv.networks.length > 0 && (
+                    <div className="mt-3 border-t pt-2.5 text-sm">
+                      <p className="text-muted-foreground mb-1">By ad network</p>
+                      {adSsv.networks.map((n) => (
+                        <div key={n.id ?? "none"} className="flex justify-between">
+                          <span>
+                            {n.id ? (AD_NETWORKS[n.id] ?? n.id) : "unknown"}
+                          </span>
+                          <span className="tabular-nums">{n.n}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </CardContent>
