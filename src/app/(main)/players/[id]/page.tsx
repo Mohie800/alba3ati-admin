@@ -6,6 +6,7 @@ import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import PlayerDrawsCard from "@/components/PlayerDrawsCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -717,12 +718,20 @@ export default function PlayerDetailPage() {
                             </TableCell>
                             <TableCell
                               className={
-                                tx.amount >= 0
+                                (tx.meta?.cards
+                                  ? Object.values(tx.meta.cards as Record<string, number>)[0] >= 0
+                                  : tx.amount >= 0)
                                   ? "text-green-500 font-medium"
                                   : "text-red-500 font-medium"
                               }
                             >
-                              {tx.amount >= 0 ? `+${tx.amount}` : tx.amount}
+                              {tx.meta?.cards
+                                ? Object.entries(tx.meta.cards as Record<string, number>)
+                                    .map(([k, n]) => `${n > 0 ? "+" : ""}${n} ${k === "beginner" ? "كرت بداية" : "كرت دائم"}`)
+                                    .join(", ")
+                                : tx.amount >= 0
+                                  ? `+${tx.amount}`
+                                  : tx.amount}
                             </TableCell>
                             <TableCell>{tx.balance}</TableCell>
                             <TableCell>
@@ -737,6 +746,8 @@ export default function PlayerDetailPage() {
               )}
             </CardContent>
           </Card>
+
+          <PlayerDrawsCard playerId={String(id)} />
 
           {/* Friends */}
           <Card className="mb-6">

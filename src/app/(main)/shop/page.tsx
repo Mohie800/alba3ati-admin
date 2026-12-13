@@ -82,6 +82,14 @@ const SORT_OPTIONS = [
   { value: "name", label: "Name" },
 ] as const;
 
+// Average draws per hit of a rarity, with the guarantees (legendary by 40, rare or better every 10).
+const DRAWS_PER_HIT = { legendary: 24, rare: 5.78 } as const;
+const POOL_TEXT = {
+  legendary: "text-amber-600 dark:text-amber-300",
+  rare: "text-violet-600 dark:text-violet-300",
+  common: "text-slate-600 dark:text-slate-300",
+} as const;
+
 const RARITY_STYLES: Record<
   ShopItem["rarity"],
   { badge: string; border: string; glow: string; label: string }
@@ -318,6 +326,8 @@ export default function ShopPage() {
   const [items, setItems] = useState<ShopItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  // Active items per rarity across frames, colours and pictures: the draw pools.
+  const [pools, setPools] = useState<Record<ShopItem["rarity"], number> | null>(null);
 
   // Filters
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -352,6 +362,13 @@ export default function ShopPage() {
     try {
       setError(false);
       const { data } = await api.get("/admin/shop-items");
+      const all = data.data.items as ShopItem[];
+      const active = all.filter((i) => i.isActive);
+      setPools({
+        legendary: active.filter((i) => i.rarity === "legendary").length,
+        rare: active.filter((i) => i.rarity === "rare").length,
+        common: active.filter((i) => i.rarity === "common").length,
+      });
       // Profile pictures are managed on their own page — never render or edit
       // them here (this page only handles frames and name colors).
       setItems(
@@ -629,6 +646,23 @@ export default function ShopPage() {
           </div>
         </div>
       </PageHeader>
+
+      {pools && (
+        <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-lg border px-4 py-2.5 text-sm">
+          <span className="font-medium">Draw pools</span>
+          {(["legendary", "rare", "common"] as const).map((r) => (
+            <span key={r} className="text-muted-foreground">
+              <span className={cn("font-semibold", POOL_TEXT[r])}>
+                {RARITY_STYLES[r].label} {pools[r]}
+              </span>
+              {r !== "common" && pools[r] > 0 && (
+                <> · one particular item ≈ {Math.round(DRAWS_PER_HIT[r] * pools[r])} draws</>
+              )}
+            </span>
+          ))}
+          <span className="text-xs text-muted-foreground">Active frames, colours and pictures.</span>
+        </div>
+      )}
 
       {error ? (
         <ErrorState title="Failed to load shop items" onRetry={fetchItems} />

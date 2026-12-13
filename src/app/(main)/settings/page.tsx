@@ -90,8 +90,14 @@ interface AuthStats {
   sockets: AuthCounts;
 }
 
+interface DrawsConfig {
+  enabled: boolean;
+  directBuy: boolean;
+}
+
 interface AppSettings {
   authMode?: AuthMode;
+  draws?: DrawsConfig;
   forceUpdate: boolean;
   minVersion: string;
   updateMessage: string;
@@ -152,6 +158,8 @@ export default function SettingsPage() {
   const [authStats, setAuthStats] = useState<AuthStats | null>(null);
   const [adRewardSource, setAdRewardSource] = useState<AdRewardSource>("client");
   const [adSsv, setAdSsv] = useState<AdSsvStats | null>(null);
+  const [drawsEnabled, setDrawsEnabled] = useState(false);
+  const [directBuy, setDirectBuy] = useState(true);
 
   useEffect(() => {
     fetchSettings();
@@ -190,6 +198,8 @@ export default function SettingsPage() {
       setMaintenanceMode(s.maintenanceMode);
       setMaintenanceMessage(s.maintenanceMessage);
       setAuthMode(s.authMode ?? "off");
+      setDrawsEnabled(s.draws?.enabled ?? false);
+      setDirectBuy(s.draws?.directBuy ?? true);
       const cr = s.coinRewards || {};
       setGameComplete(cr.gameComplete ?? 10);
       setGameWin(cr.gameWin ?? 20);
@@ -272,6 +282,7 @@ export default function SettingsPage() {
         maintenanceMode,
         maintenanceMessage,
         authMode,
+        draws: { enabled: drawsEnabled, directBuy },
         coinRewards: { gameComplete, gameWin, adReward, maxAdsPerDay, adRewardSource },
         referral: {
           enabled: referralEnabled,
@@ -388,6 +399,47 @@ export default function SettingsPage() {
                 dir="rtl"
                 rows={2}
               />
+            </CardContent>
+          </Card>
+
+          {/* Store draws */}
+          <Card id="draws" className="scroll-mt-6">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2.5">
+                Store Draws
+                <Badge variant={drawsEnabled ? "default" : "secondary"}>
+                  {drawsEnabled ? "On" : "Off"}
+                </Badge>
+              </CardTitle>
+              <p className="text-sm text-muted-foreground mt-1.5">
+                The new store: packs, cards, دكان الخرد. Turn draws on only after
+                the app update with the new store is out; older apps keep the
+                old shop either way.
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-start justify-between gap-4 rounded-lg border p-3.5">
+                <div>
+                  <p className="text-sm font-medium">Draws</p>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    On: updated apps show the packs, and draws, the welcome
+                    gift and دكان الخرد work. Off: updated apps show the old
+                    shop.
+                  </p>
+                </div>
+                <Toggle checked={drawsEnabled} onChange={setDrawsEnabled} />
+              </div>
+              <div className="flex items-start justify-between gap-4 rounded-lg border p-3.5">
+                <div>
+                  <p className="text-sm font-medium">Old shop sells items</p>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    Buying frames, colours and pictures directly with coins. Turn
+                    it off once draws are on, so items only come from packs.
+                    Owned items are kept either way.
+                  </p>
+                </div>
+                <Toggle checked={directBuy} onChange={setDirectBuy} />
+              </div>
             </CardContent>
           </Card>
 
