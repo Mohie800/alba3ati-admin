@@ -57,6 +57,9 @@ interface VoiceRoom {
   livekitRoom: string;
   createdAt: number | null;
   numParticipants: number;
+  /** false: a game in progress with nobody in voice (الحلة has voice only in the lobby, discussion and game over). */
+  voiceLive?: boolean;
+  mode?: "classic" | "hella" | null;
   status: string | null;
   gamePhase: string | null;
   host: string | null;
@@ -276,7 +279,7 @@ export default function VoiceMonitorPage() {
     <>
       <PageHeader
         title="Voice Monitor"
-        description="Live voice rooms across the game. Listen in silently for moderation."
+        description="Live voice rooms and games in progress. Listen in silently for moderation."
         actions={
           <Button variant="outline" onClick={fetchRooms} disabled={loading}>
             <RefreshCw
@@ -535,17 +538,22 @@ export default function VoiceMonitorPage() {
                           {room.gamePhase}
                         </Badge>
                       )}
+                      {room.mode && (
+                        <Badge variant="outline" className={room.mode === "hella" ? "border-amber-500/50 text-amber-600 dark:text-amber-400" : ""}>
+                          {room.mode === "hella" ? "الحلة" : "Classic"}
+                        </Badge>
+                      )}
                     </div>
                     <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                       <Users size={12} />
-                      {room.numParticipants} in voice
+                      {room.voiceLive === false ? "No voice in this phase" : `${room.numParticipants} in voice`}
                       {room.playerCount > 0 && ` · ${room.playerCount} players`}
                     </p>
                   </div>
                   <Button
                     size="sm"
                     variant={isThis ? "destructive" : "default"}
-                    disabled={isConnecting}
+                    disabled={isConnecting || (room.voiceLive === false && !isThis)}
                     onClick={() =>
                       isThis ? stopListening() : listen(room.roomId)
                     }
@@ -560,6 +568,11 @@ export default function VoiceMonitorPage() {
                         <RefreshCw size={13} className="mr-1.5 animate-spin" />
                         …
                       </>
+                    ) : room.voiceLive === false ? (
+                      <>
+                        <MicOff size={13} className="mr-1.5" />
+                        No voice now
+                      </>
                     ) : (
                       <>
                         <Headphones size={13} className="mr-1.5" />
@@ -570,7 +583,23 @@ export default function VoiceMonitorPage() {
                 </div>
 
                 <div className="border-t px-5 pt-3">
-                  {room.participants.length === 0 ? (
+                  {room.voiceLive === false ? (
+                    <>
+                      <p className="mb-2 text-xs text-muted-foreground">
+                        Players talk only in the lobby, discussion and game over; the game is still running.
+                      </p>
+                      <ul className="flex flex-wrap gap-1.5">
+                        {room.players.map((p, i) => (
+                          <li
+                            key={p.userId ?? i}
+                            className={cn("rounded border px-1.5 py-0.5 text-xs", p.status === "dead" && "line-through text-muted-foreground")}
+                          >
+                            {p.name}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : room.participants.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
                       No participants.
                     </p>
