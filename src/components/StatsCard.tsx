@@ -148,7 +148,7 @@ export default function StatsCard({
                     {trendDown && <TrendingDown size={12} />}
                     {trendUp ? "+" : ""}
                     {trend.value}
-                    {trend.label ? ` ${trend.label}` : ""}
+                    {trend.label ? (trend.label.startsWith("%") ? trend.label : ` ${trend.label}`) : ""}
                   </span>
                 )}
                 {hint && (
