@@ -220,7 +220,8 @@ export default function SettingsPage() {
       setDiscordUrl(cl.discord?.url || "");
       setDiscordEnabled(cl.discord?.enabled || false);
     } catch {
-      /* handled by interceptor */
+      // The form now holds defaults; saving them would overwrite production.
+      setSaveError("Settings didn't load. Reload the page before saving.");
     } finally {
       setLoading(false);
     }
@@ -242,6 +243,10 @@ export default function SettingsPage() {
   };
 
   const handleSave = async () => {
+    if (!settings) {
+      setSaveError("Settings didn't load. Reload the page before saving.");
+      return;
+    }
     setSaveError("");
 
     if (minVersion && !isValidVersion(minVersion)) {
@@ -999,7 +1004,7 @@ export default function SettingsPage() {
           {/* Sticky Save Bar */}
           <div className="sticky bottom-4 z-10">
             <div className="flex items-center gap-3 rounded-xl border bg-card/95 backdrop-blur shadow-lg p-3">
-              <Button onClick={handleSave} disabled={saving} size="lg">
+              <Button onClick={handleSave} disabled={saving || !settings} size="lg">
                 <Save size={15} className="mr-1.5" />
                 {saving ? "Saving…" : "Save Settings"}
               </Button>
