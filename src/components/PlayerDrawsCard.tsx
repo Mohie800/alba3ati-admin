@@ -15,8 +15,10 @@ interface PlayerDraws {
   scrap: number;
   pity: Record<Pack, number>;
   hard: Record<Pack, number>;
-  beginnerLeft: number;
+  beginnerDone: number;
+  firstCoinUsed: boolean;
   giftClaimed: boolean;
+  starterGiftClaimed?: boolean;
   shopBoughtThisMonth: number;
   stars: Record<string, number>;
   totalDraws: number;
@@ -119,11 +121,14 @@ export default function PlayerDrawsCard({ playerId }: { playerId: string }) {
                 </p>
                 <p>
                   <span className="text-muted-foreground">Starter: </span>
-                  {d.beginnerLeft === 0 ? "all 20 draws used" : `${d.beginnerLeft} of 20 draws left`}
+                  {d.beginnerDone} draws, {d.pity.beginner}/{d.hard.beginner} toward the guaranteed legendary
+                  {" · "}first 10-coin draw {d.firstCoinUsed ? "used" : "not used"}
                 </p>
                 <p>
-                  <span className="text-muted-foreground">Welcome gift: </span>
+                  <span className="text-muted-foreground">Old welcome gift: </span>
                   {d.giftClaimed ? "claimed" : "not claimed"}
+                  <span className="text-muted-foreground"> · Starter gift: </span>
+                  {d.starterGiftClaimed ? "claimed" : "not claimed"}
                   <span className="text-muted-foreground"> · دكان الخرد this month: </span>
                   {d.shopBoughtThisMonth}/5
                 </p>

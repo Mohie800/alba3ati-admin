@@ -127,7 +127,7 @@ export default function DrawsPage() {
               tone="orange"
             />
             <StatsCard
-              label="Welcome gifts claimed"
+              label="Starter gifts claimed"
               value={data.giftsClaimed.toLocaleString()}
               hint={`دكان الخرد this month: ${data.scrapShopThisMonth.cards} cards, ${data.scrapShopThisMonth.players} players`}
               icon={<Gift />}

@@ -46,6 +46,7 @@ interface ShopItem {
   isActive: boolean;
   sortOrder: number;
   rarity: "common" | "rare" | "legendary";
+  drawBanner?: "standard" | "beginner" | null;
   frameType: "color" | "gradient" | "image";
   frameData: {
     color?: string;
@@ -264,6 +265,11 @@ function ShopCard({ item, onToggle, onEdit, onDelete }: ShopCardProps) {
         >
           {rarity.label}
         </Badge>
+        {item.drawBanner && (
+          <Badge variant="outline" className="text-[10px] font-semibold">
+            {item.drawBanner === "beginner" ? "Starter only" : "Permanent only"}
+          </Badge>
+        )}
         <Badge variant="outline" className="text-[10px] font-semibold">
           {item.type === "nameColor" ? (
             <>
@@ -345,6 +351,7 @@ export default function ShopPage() {
   const [formSortOrder, setFormSortOrder] = useState("");
   const [formType, setFormType] = useState<"frame" | "nameColor">("frame");
   const [formRarity, setFormRarity] = useState<ShopItem["rarity"]>("common");
+  const [formDrawBanner, setFormDrawBanner] = useState<string>("all");
   const [formFrameType, setFormFrameType] =
     useState<ShopItem["frameType"]>("color");
   const [formColor, setFormColor] = useState("#E74C3C");
@@ -441,6 +448,7 @@ export default function ShopPage() {
     setFormSortOrder(String(items.length));
     setFormType("frame");
     setFormRarity("common");
+    setFormDrawBanner("all");
     setFormFrameType("color");
     setFormColor("#E74C3C");
     setFormGradientColor1("#FF6B35");
@@ -459,6 +467,7 @@ export default function ShopPage() {
     // frame | nameColor here; narrow it for the form state setter.
     setFormType(item.type === "nameColor" ? "nameColor" : "frame");
     setFormRarity(item.rarity || "common");
+    setFormDrawBanner(item.drawBanner || "all");
     setFormFrameType(item.frameType || "color");
     setFormColor(item.frameData?.color || "#E74C3C");
     setFormGradientColor1(item.frameData?.colors?.[0] || "#FF6B35");
@@ -490,6 +499,7 @@ export default function ShopPage() {
         price: Number(formPrice) || 0,
         sortOrder: Number(formSortOrder) || 0,
         rarity: formRarity,
+        drawBanner: formDrawBanner === "all" ? null : formDrawBanner,
         frameType: formFrameType,
         frameData,
       };
@@ -779,6 +789,21 @@ export default function ShopPage() {
                   <SelectItem value="common">Common</SelectItem>
                   <SelectItem value="rare">Rare</SelectItem>
                   <SelectItem value="legendary">Legendary</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Which draw pack it drops from */}
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Draw pack</label>
+              <Select value={formDrawBanner} onValueChange={setFormDrawBanner}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All packs</SelectItem>
+                  <SelectItem value="beginner">Starter pack only</SelectItem>
+                  <SelectItem value="standard">Permanent pack only</SelectItem>
                 </SelectContent>
               </Select>
             </div>

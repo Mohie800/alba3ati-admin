@@ -93,7 +93,16 @@ interface AuthStats {
 interface DrawsConfig {
   enabled: boolean;
   directBuy: boolean;
+  starterEndsAt?: string | null;
 }
+
+// ISO ↔ the value of a datetime-local input, in the admin's local time.
+const toLocalInput = (iso: string | null) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+const STARTER_DAYS = 20;
 
 interface AppSettings {
   authMode?: AuthMode;
@@ -160,6 +169,7 @@ export default function SettingsPage() {
   const [adSsv, setAdSsv] = useState<AdSsvStats | null>(null);
   const [drawsEnabled, setDrawsEnabled] = useState(false);
   const [directBuy, setDirectBuy] = useState(true);
+  const [starterEndsAt, setStarterEndsAt] = useState<string | null>(null);
 
   useEffect(() => {
     fetchSettings();
@@ -200,6 +210,7 @@ export default function SettingsPage() {
       setAuthMode(s.authMode ?? "off");
       setDrawsEnabled(s.draws?.enabled ?? false);
       setDirectBuy(s.draws?.directBuy ?? true);
+      setStarterEndsAt(s.draws?.starterEndsAt ?? null);
       const cr = s.coinRewards || {};
       setGameComplete(cr.gameComplete ?? 10);
       setGameWin(cr.gameWin ?? 20);
@@ -282,7 +293,7 @@ export default function SettingsPage() {
         maintenanceMode,
         maintenanceMessage,
         authMode,
-        draws: { enabled: drawsEnabled, directBuy },
+        draws: { enabled: drawsEnabled, directBuy, starterEndsAt },
         coinRewards: { gameComplete, gameWin, adReward, maxAdsPerDay, adRewardSource },
         referral: {
           enabled: referralEnabled,
@@ -439,6 +450,47 @@ export default function SettingsPage() {
                   </p>
                 </div>
                 <Toggle checked={directBuy} onChange={setDirectBuy} />
+              </div>
+              <div className="rounded-lg border p-3.5 space-y-3">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-medium">Starter pack (باقة البداية) ends</p>
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                      The same end for every player; after it the pack is gone from the
+                      store. Empty: open with no end. Press Save to apply.
+                    </p>
+                  </div>
+                  <Badge
+                    variant={starterEndsAt && new Date(starterEndsAt) <= new Date() ? "secondary" : "default"}
+                    className="shrink-0"
+                  >
+                    {!starterEndsAt
+                      ? "No end"
+                      : new Date(starterEndsAt) <= new Date()
+                        ? "Ended"
+                        : `${Math.ceil((new Date(starterEndsAt).getTime() - Date.now()) / 86400000)} days left`}
+                  </Badge>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input
+                    type="datetime-local"
+                    className="w-auto"
+                    value={toLocalInput(starterEndsAt)}
+                    onChange={(e) =>
+                      setStarterEndsAt(e.target.value ? new Date(e.target.value).toISOString() : null)
+                    }
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setStarterEndsAt(new Date(Date.now() + STARTER_DAYS * 86400000).toISOString())}
+                  >
+                    Start {STARTER_DAYS} days from now
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setStarterEndsAt(null)}>
+                    Clear
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
