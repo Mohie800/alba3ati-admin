@@ -30,6 +30,7 @@ import {
   Gift,
   Sparkles,
   Trophy,
+  Bug,
 } from "lucide-react";
 import { removeToken } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -83,6 +84,7 @@ const navSections: NavSection[] = [
       { href: "/notifications", label: "Notifications", icon: Bell, tone: "text-yellow-500" },
       { href: "/announcements", label: "Announcements", icon: Sparkles, tone: "text-sky-500" },
       { href: "/reports", label: "Reports", icon: Flag, tone: "text-orange-500" },
+      { href: "/client-errors", label: "Client errors", icon: Bug, tone: "text-red-500" },
       { href: "/voice-monitor", label: "Voice Monitor", icon: Radio, tone: "text-purple-500" },
       { href: "/bans", label: "Bans", icon: Ban, tone: "text-red-500" },
     ],
