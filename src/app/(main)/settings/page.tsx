@@ -103,10 +103,18 @@ const toLocalInput = (iso: string | null) => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 const STARTER_DAYS = 20;
+const PROMO_HOURS = 24;
+
+interface PetPromo {
+  itemId: string;
+  startsAt: string | null;
+  endsAt: string | null;
+}
 
 interface AppSettings {
   authMode?: AuthMode;
   draws?: DrawsConfig;
+  petPromo?: PetPromo;
   forceUpdate: boolean;
   minVersion: string;
   updateMessage: string;
@@ -170,6 +178,7 @@ export default function SettingsPage() {
   const [drawsEnabled, setDrawsEnabled] = useState(false);
   const [directBuy, setDirectBuy] = useState(true);
   const [starterEndsAt, setStarterEndsAt] = useState<string | null>(null);
+  const [promoStart, setPromoStart] = useState<string | null>(null);
 
   useEffect(() => {
     fetchSettings();
@@ -211,6 +220,7 @@ export default function SettingsPage() {
       setDrawsEnabled(s.draws?.enabled ?? false);
       setDirectBuy(s.draws?.directBuy ?? true);
       setStarterEndsAt(s.draws?.starterEndsAt ?? null);
+      setPromoStart(s.petPromo?.startsAt ?? null);
       const cr = s.coinRewards || {};
       setGameComplete(cr.gameComplete ?? 10);
       setGameWin(cr.gameWin ?? 20);
@@ -294,6 +304,10 @@ export default function SettingsPage() {
         maintenanceMessage,
         authMode,
         draws: { enabled: drawsEnabled, directBuy, starterEndsAt },
+        petPromo: {
+          startsAt: promoStart,
+          endsAt: promoStart ? new Date(new Date(promoStart).getTime() + PROMO_HOURS * 3600000).toISOString() : null,
+        },
         coinRewards: { gameComplete, gameWin, adReward, maxAdsPerDay, adRewardSource },
         referral: {
           enabled: referralEnabled,
@@ -492,6 +506,57 @@ export default function SettingsPage() {
                   </Button>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Free goat day */}
+          <Card id="pet-promo" className="scroll-mt-6">
+            <CardHeader>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <CardTitle>Free goat day (الغنماية)</CardTitle>
+                  <p className="text-sm text-muted-foreground mt-1.5">
+                    Every player gets the goat in دولابك for {PROMO_HOURS} hours from the start time, and
+                    can wear it in الحلة. At the start everyone gets a push; when it ends the goat comes
+                    off players who don&apos;t own it. Needs the app update with دولابك and the hella pack
+                    with the goat art. Press Save to apply.
+                  </p>
+                </div>
+                <Badge
+                  variant={promoStart && Date.now() < new Date(promoStart).getTime() + PROMO_HOURS * 3600000 ? "default" : "secondary"}
+                  className="shrink-0"
+                >
+                  {(() => {
+                    if (!promoStart) return "Off";
+                    const start = new Date(promoStart).getTime();
+                    const end = start + PROMO_HOURS * 3600000;
+                    if (Date.now() < start) return "Scheduled";
+                    if (Date.now() < end) return `Live, ${Math.ceil((end - Date.now()) / 3600000)}h left`;
+                    return "Ended";
+                  })()}
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  type="datetime-local"
+                  className="w-auto"
+                  value={toLocalInput(promoStart)}
+                  onChange={(e) => setPromoStart(e.target.value ? new Date(e.target.value).toISOString() : null)}
+                />
+                <Button variant="outline" size="sm" onClick={() => setPromoStart(new Date().toISOString())}>
+                  Start now
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setPromoStart(null)}>
+                  Clear
+                </Button>
+              </div>
+              {promoStart && (
+                <p className="text-sm text-muted-foreground mt-2">
+                  Ends {new Date(new Date(promoStart).getTime() + PROMO_HOURS * 3600000).toLocaleString()}
+                </p>
+              )}
             </CardContent>
           </Card>
 
