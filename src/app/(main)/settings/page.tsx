@@ -94,6 +94,7 @@ interface DrawsConfig {
   enabled: boolean;
   directBuy: boolean;
   starterEndsAt?: string | null;
+  giftEnabled?: boolean;
 }
 
 // ISO ↔ the value of a datetime-local input, in the admin's local time.
@@ -178,6 +179,7 @@ export default function SettingsPage() {
   const [drawsEnabled, setDrawsEnabled] = useState(false);
   const [directBuy, setDirectBuy] = useState(true);
   const [starterEndsAt, setStarterEndsAt] = useState<string | null>(null);
+  const [giftEnabled, setGiftEnabled] = useState(false);
   const [promoStart, setPromoStart] = useState<string | null>(null);
 
   useEffect(() => {
@@ -220,6 +222,7 @@ export default function SettingsPage() {
       setDrawsEnabled(s.draws?.enabled ?? false);
       setDirectBuy(s.draws?.directBuy ?? true);
       setStarterEndsAt(s.draws?.starterEndsAt ?? null);
+      setGiftEnabled(s.draws?.giftEnabled ?? false);
       setPromoStart(s.petPromo?.startsAt ?? null);
       const cr = s.coinRewards || {};
       setGameComplete(cr.gameComplete ?? 10);
@@ -303,7 +306,7 @@ export default function SettingsPage() {
         maintenanceMode,
         maintenanceMessage,
         authMode,
-        draws: { enabled: drawsEnabled, directBuy, starterEndsAt },
+        draws: { enabled: drawsEnabled, directBuy, starterEndsAt, giftEnabled },
         petPromo: {
           startsAt: promoStart,
           endsAt: promoStart ? new Date(new Date(promoStart).getTime() + PROMO_HOURS * 3600000).toISOString() : null,
@@ -464,6 +467,16 @@ export default function SettingsPage() {
                   </p>
                 </div>
                 <Toggle checked={directBuy} onChange={setDirectBuy} />
+              </div>
+              <div className="flex items-start justify-between gap-4 rounded-lg border p-3.5">
+                <div>
+                  <p className="text-sm font-medium">Welcome gift (10 starter cards)</p>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    New claims only while the starter pack is open. Players who
+                    already claimed keep their cards.
+                  </p>
+                </div>
+                <Toggle checked={giftEnabled} onChange={setGiftEnabled} />
               </div>
               <div className="rounded-lg border p-3.5 space-y-3">
                 <div className="flex items-start justify-between gap-4">
