@@ -20,7 +20,7 @@ interface Player {
   name: string;
   email: string | null;
   deviceId: string | null;
-  authProvider: "guest" | "google";
+  authProvider: "guest" | "google" | "apple";
   coins: number;
   stats?: { gamesPlayed?: number; gamesWon?: number };
   referredBy: string | null;
@@ -98,9 +98,9 @@ export default function PlayersPage() {
       key: "authProvider",
       label: "Account",
       render: (p) =>
-        p.authProvider === "google" ? (
+        p.authProvider === "google" || p.authProvider === "apple" ? (
           <div className="min-w-0">
-            <Badge variant="secondary">Google</Badge>
+            <Badge variant="secondary">{p.authProvider === "apple" ? "Apple" : "Google"}</Badge>
             {p.email && (
               <div className="text-xs text-muted-foreground truncate max-w-[200px] mt-0.5">
                 {p.email}
@@ -177,6 +177,7 @@ export default function PlayersPage() {
             { value: "all", label: "All" },
             { value: "guest", label: "Guest" },
             { value: "google", label: "Google" },
+            { value: "apple", label: "Apple" },
           ]}
         />
         <FilterSelect

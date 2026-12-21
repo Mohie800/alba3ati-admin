@@ -36,7 +36,7 @@ interface Audience {
   activity?: "never" | "played";
   minGames?: number;
   maxGames?: number;
-  authProvider?: "guest" | "google";
+  authProvider?: "guest" | "google" | "apple";
   referred?: "yes" | "no";
   joinedFrom?: string;
   joinedTo?: string;
@@ -81,7 +81,7 @@ function toAudience(f: SegmentForm): Audience {
     if (f.minGames !== "") a.minGames = Number(f.minGames);
     if (f.maxGames !== "") a.maxGames = Number(f.maxGames);
   }
-  if (f.authProvider === "guest" || f.authProvider === "google")
+  if (f.authProvider === "guest" || f.authProvider === "google" || f.authProvider === "apple")
     a.authProvider = f.authProvider;
   if (f.referred === "yes" || f.referred === "no") a.referred = f.referred;
   if (f.joinedFrom) a.joinedFrom = f.joinedFrom;
@@ -97,7 +97,7 @@ function describeAudience(a: Audience): string {
     parts.push(`${a.minGames}–${a.maxGames} games`);
   else if (a.minGames != null) parts.push(`≥${a.minGames} games`);
   else if (a.maxGames != null) parts.push(`≤${a.maxGames} games`);
-  if (a.authProvider) parts.push(a.authProvider === "google" ? "Google" : "Guest");
+  if (a.authProvider) parts.push({ google: "Google", apple: "Apple", guest: "Guest" }[a.authProvider]);
   if (a.referred) parts.push(a.referred === "yes" ? "Referred" : "Not referred");
   if (a.joinedFrom && a.joinedTo) parts.push(`Joined ${a.joinedFrom} → ${a.joinedTo}`);
   else if (a.joinedFrom) parts.push(`Joined since ${a.joinedFrom}`);
@@ -515,6 +515,7 @@ export default function NotificationsPage() {
                       <SelectItem value="any">Any</SelectItem>
                       <SelectItem value="guest">Guest</SelectItem>
                       <SelectItem value="google">Google</SelectItem>
+                      <SelectItem value="apple">Apple</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
