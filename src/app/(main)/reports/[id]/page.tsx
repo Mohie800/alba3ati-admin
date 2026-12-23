@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
@@ -43,6 +43,31 @@ interface ReportDetail {
   createdAt: string;
 }
 
+interface PastReport {
+  _id: string;
+  reporterName: string;
+  reason: string;
+  details: string;
+  status: string;
+  adminNote: string | null;
+  resolvedBy: { username: string } | null;
+  resolvedAt: string | null;
+  banExpiresAt?: string | null;
+  createdAt: string;
+}
+
+interface PlayerHistory {
+  counts: { total: number; pending: number; dismissed: number; warned: number; banned: number };
+  reporterCount: number;
+  activeBan: {
+    reason: string;
+    bannedAt: string;
+    expiresAt: string | null;
+    bannedBy: string | null;
+  } | null;
+  reports: PastReport[];
+}
+
 const reasonLabels: Record<string, string> = {
   inappropriate_language: "Inappropriate Language",
   cheating: "Cheating",
@@ -51,48 +76,77 @@ const reasonLabels: Record<string, string> = {
   other: "Other",
 };
 
+const noteFields: Record<string, { label: string; placeholder: string; hint: string }> = {
+  warned: {
+    label: "Message to the player (optional)",
+    placeholder: "Write the warning the player will read...",
+    hint: "Sent to the player word for word. If empty, a default Arabic warning is sent.",
+  },
+  banned: {
+    label: "Ban reason (optional)",
+    placeholder: "Why is this device banned?",
+    hint: "Shown to the player on the ban screen. If empty, only the report reason is shown, such as \"Harassment\".",
+  },
+};
+const internalNote = {
+  label: "Admin Note (optional)",
+  placeholder: "Add a note...",
+  hint: "Only admins see this.",
+};
+
+const savedNoteLabels: Record<string, string> = {
+  warned: "Message sent to the player",
+  banned: "Ban reason",
+};
+
+const formatDate = (d: string) => new Date(d).toLocaleString();
+
 export default function ReportDetailPage() {
   const { id } = useParams();
   const [report, setReport] = useState<ReportDetail | null>(null);
+  const [history, setHistory] = useState<PlayerHistory | null>(null);
   const [action, setAction] = useState<string>("");
   const [adminNote, setAdminNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [showBanDialog, setShowBanDialog] = useState(false);
   const [banExpiresAt, setBanExpiresAt] = useState(""); // "" = permanent (ISO string when a preset is chosen)
 
-  useEffect(() => {
-    async function fetchReport() {
-      try {
-        const { data } = await api.get(`/admin/reports/${id}`);
-        setReport(data.data.report);
-      } catch {
-        /* handled by interceptor */
-      }
+  const fetchReport = useCallback(async () => {
+    try {
+      const { data } = await api.get(`/admin/reports/${id}`);
+      setReport(data.data.report);
+      setHistory(data.data.history ?? null);
+    } catch {
+      /* handled by interceptor */
     }
-    fetchReport();
   }, [id]);
+
+  useEffect(() => {
+    fetchReport();
+  }, [fetchReport]);
 
   const handleResolve = async () => {
     if (!action) return;
 
     // If banning, show confirmation dialog first
     if (action === "banned" && !showBanDialog) {
-      if (!adminNote.trim() && report) {
-        setAdminNote(`Report: ${reasonLabels[report.reason] || report.reason}${report.details ? " — " + report.details : ""}`);
-      }
       setShowBanDialog(true);
       return;
     }
 
+    // The player sees the ban reason, so never fall back to the reporter's own words.
+    const defaultNote =
+      action === "banned" && report ? reasonLabels[report.reason] || report.reason : undefined;
+
     setShowBanDialog(false);
     setSubmitting(true);
     try {
-      const { data } = await api.put(`/admin/reports/${id}/resolve`, {
+      await api.put(`/admin/reports/${id}/resolve`, {
         action,
-        adminNote: adminNote.trim() || undefined,
+        adminNote: adminNote.trim() || defaultNote,
         ...(action === "banned" && banExpiresAt ? { expiresAt: banExpiresAt } : {}),
       });
-      setReport(data.data.report);
+      await fetchReport();
       setAction("");
       setAdminNote("");
       setBanExpiresAt("");
@@ -110,6 +164,8 @@ export default function ReportDetailPage() {
     if (s === "banned") return "destructive" as const;
     return "outline" as const;
   };
+
+  const noteField = noteFields[action] ?? internalNote;
 
   return (
     <>
@@ -190,6 +246,94 @@ export default function ReportDetailPage() {
             </CardContent>
           </Card>
 
+          {history && (
+            <Card className="mb-6">
+              <CardHeader>
+                <CardTitle className="text-base">Player History</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 text-sm">
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                  {[
+                    ["Other reports", history.counts.total],
+                    ["Different reporters", history.reporterCount],
+                    ["Warnings", history.counts.warned],
+                    ["Bans", history.counts.banned],
+                    ["Dismissed", history.counts.dismissed],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <p className="text-muted-foreground mb-1">{label}</p>
+                      <p className="text-xl font-semibold">{value}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {history.activeBan && (
+                  <div className="rounded-lg border border-destructive p-4 space-y-1">
+                    <p className="font-medium">
+                      Device is banned now:{" "}
+                      {history.activeBan.expiresAt
+                        ? `until ${formatDate(history.activeBan.expiresAt)}`
+                        : "permanent"}
+                    </p>
+                    <p className="whitespace-pre-wrap break-words">{history.activeBan.reason}</p>
+                    <p className="text-muted-foreground">
+                      Since {formatDate(history.activeBan.bannedAt)}
+                      {history.activeBan.bannedBy && ` by ${history.activeBan.bannedBy}`}
+                    </p>
+                  </div>
+                )}
+
+                {history.reports.length === 0 ? (
+                  <p className="text-muted-foreground">No other reports against this player.</p>
+                ) : (
+                  <ul className="divide-y max-h-96 overflow-y-auto">
+                    {history.reports.map((r) => (
+                      <li key={r._id} className="py-3 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant={statusColor(r.status)}>{r.status}</Badge>
+                          <Link
+                            href={`/reports/${r._id}`}
+                            className="text-primary hover:underline font-medium"
+                          >
+                            {reasonLabels[r.reason] || r.reason}
+                          </Link>
+                          <span className="text-muted-foreground">
+                            {formatDate(r.createdAt)} · by {r.reporterName || "unknown"}
+                          </span>
+                        </div>
+                        {r.details && (
+                          <p className="whitespace-pre-wrap break-words">{r.details}</p>
+                        )}
+                        {r.status === "banned" && r.banExpiresAt !== undefined && (
+                          <p className="text-muted-foreground">
+                            Ban length:{" "}
+                            {r.banExpiresAt ? `until ${formatDate(r.banExpiresAt)}` : "permanent"}
+                          </p>
+                        )}
+                        {r.adminNote && (
+                          <p className="text-muted-foreground whitespace-pre-wrap break-words">
+                            {savedNoteLabels[r.status] || "Admin note"}: {r.adminNote}
+                          </p>
+                        )}
+                        {r.resolvedAt && (
+                          <p className="text-muted-foreground">
+                            Resolved {formatDate(r.resolvedAt)}
+                            {r.resolvedBy && ` by ${r.resolvedBy.username}`}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {history.counts.total > history.reports.length && (
+                  <p className="text-muted-foreground">
+                    Showing the latest {history.reports.length} of {history.counts.total}.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           {/* Action or Resolution Card */}
           {report.status === "pending" ? (
             <Card>
@@ -212,14 +356,15 @@ export default function ReportDetailPage() {
                 </div>
                 <div>
                   <label className="text-sm text-muted-foreground mb-2 block">
-                    Admin Note (optional)
+                    {noteField.label}
                   </label>
                   <Textarea
-                    placeholder="Add a note..."
+                    placeholder={noteField.placeholder}
                     value={adminNote}
                     onChange={(e) => setAdminNote(e.target.value)}
                     rows={3}
                   />
+                  <p className="text-xs text-muted-foreground mt-1">{noteField.hint}</p>
                 </div>
                 <Button
                   onClick={handleResolve}
@@ -242,7 +387,9 @@ export default function ReportDetailPage() {
                 </div>
                 {report.adminNote && (
                   <div>
-                    <p className="text-muted-foreground">Admin Note</p>
+                    <p className="text-muted-foreground">
+                      {savedNoteLabels[report.status] || "Admin Note"}
+                    </p>
                     <p className="whitespace-pre-wrap">{report.adminNote}</p>
                   </div>
                 )}
