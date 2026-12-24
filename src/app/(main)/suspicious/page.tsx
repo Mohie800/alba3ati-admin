@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarClock, Gamepad2, Users } from "lucide-react";
 import { useListParams, useLatest } from "@/lib/useListParams";
 import api from "@/lib/api";
-import { GroupCard } from "./GroupCard";
+import { GroupCard, HellaRoomCard } from "./GroupCard";
 import { PlayerLink, fmtTime, weekOptions, type Report, type SuspectRow } from "./shared";
 
 export default function SuspiciousGamesPage() {
@@ -42,7 +42,8 @@ export default function SuspiciousGamesPage() {
     fetchReport();
   }, [fetchReport]);
 
-  const flagged = report?.groups.reduce((n, g) => n + g.games.length, 0) ?? 0;
+  const hellaRooms = report?.hellaRooms ?? [];
+  const flagged = [...(report?.groups ?? []), ...hellaRooms].reduce((n, g) => n + g.games.length, 0);
   const partial =
     report && (!report.recordsFrom || new Date(report.recordsFrom) > new Date(report.startsAt));
 
@@ -86,7 +87,7 @@ export default function SuspiciousGamesPage() {
     <>
       <PageHeader
         title="Suspicious games"
-        description="Classic games that look like farmed wins. This page only shows them: nothing is removed or punished automatically."
+        description="Games that look like farmed wins. This page only shows them: nothing is removed or punished automatically."
       />
       <FilterBar>
         <FilterSelect
@@ -154,10 +155,11 @@ export default function SuspiciousGamesPage() {
             </CardContent>
           </Card>
 
-          <h2 className="text-lg font-semibold">Games by group</h2>
+          <h2 className="text-lg font-semibold">Classic games by group</h2>
           <p className="text-sm text-muted-foreground mt-1 mb-4">
             Flagged when the setup is one-sided, when at least half the players are الدمازين and the
-            village wins in round 1, or when the same group has 3 round-1 village wins within 5 games.
+            village wins in round 1, when the same group has 3 round-1 village wins within 5 games, or when
+            two players in the game are on the same phone.
           </p>
           {loading ? (
             <Skeleton className="h-40 rounded-xl" />
@@ -169,7 +171,29 @@ export default function SuspiciousGamesPage() {
             </div>
           ) : (
             <div className="rounded-xl border border-dashed h-40 flex items-center justify-center text-sm text-muted-foreground">
-              No suspicious games this week
+              No suspicious classic games this week
+            </div>
+          )}
+
+          <h2 className="text-lg font-semibold mt-8">
+            <bdi>الحلة</bdi> games by room
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1 mb-4">
+            Flagged when the village wins 7 of 10 games in a row in one room on the first night, or when
+            two players in the game are on the same phone. Friends who play well together can look the
+            same, so check the votes before acting.
+          </p>
+          {loading ? (
+            <Skeleton className="h-40 rounded-xl" />
+          ) : hellaRooms.length ? (
+            <div className="space-y-4">
+              {hellaRooms.map((r) => (
+                <HellaRoomCard key={r._id} room={r} />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed h-40 flex items-center justify-center text-sm text-muted-foreground">
+              No suspicious الحلة games this week
             </div>
           )}
         </>

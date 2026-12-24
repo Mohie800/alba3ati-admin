@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { roleName } from "@/lib/roles";
 import {
   ACTIONS,
+  ENDINGS,
   PlayerLink,
   RESULTS,
   ReasonBadge,
@@ -15,6 +16,7 @@ import {
   fmtTime,
   type FlaggedGame,
   type Group,
+  type HellaRoom,
 } from "./shared";
 
 /** "4 × شيخ الدمازين, 1 × البعاتي", biggest first */
@@ -24,8 +26,12 @@ function setupOf(game: FlaggedGame) {
   return [...counts].sort((a, b) => b[1] - a[1]);
 }
 
+const NO_TARGET = ["skip", "damazeenProtect", "hellaDrum", "voteSkip"];
+
 function GameRow({ game }: { game: FlaggedGame }) {
   const [open, setOpen] = useState(false);
+  const sharing = game.players.filter((p) => p.phone);
+  const { votes, hits, self } = game.firstVote;
   return (
     <div className="border-t first:border-t-0">
       <button
@@ -44,8 +50,10 @@ function GameRow({ game }: { game: FlaggedGame }) {
               <span className="font-mono">{game.roomId}</span> game {game.gameNumber}
             </span>
             <ReasonBadge reason={game.reason} />
+            {sharing.length > 0 && game.reason !== "samePhone" && <ReasonBadge reason="samePhone" />}
             <span className="text-muted-foreground">
-              {RESULTS[game.result] ?? game.result} · {fmtLength(game.seconds)} · {fmtTime(game.endedAt)}
+              {RESULTS[game.result] ?? game.result}
+              {game.endedBy && ` ${ENDINGS[game.endedBy]}`} · {fmtLength(game.seconds)} · {fmtTime(game.endedAt)}
             </span>
           </div>
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -57,6 +65,17 @@ function GameRow({ game }: { game: FlaggedGame }) {
             {game.firstNight.attacks > 0 && (
               <span className="text-foreground">
                 {game.firstNight.hits} of {game.firstNight.attacks} الدمازين attacks hit a Ba3ati on night 1
+              </span>
+            )}
+            {votes > 0 && (
+              <span className="text-foreground">
+                {hits} of {votes} first votes hit a Ba3ati
+                {self > 0 && " · a Ba3ati voted for themselves"}
+              </span>
+            )}
+            {sharing.length > 0 && (
+              <span className="text-foreground">
+                On one phone: <bdi>{sharing.map((p) => p.user?.name ?? "Deleted").join(", ")}</bdi>
               </span>
             )}
           </div>
@@ -73,6 +92,7 @@ function GameRow({ game }: { game: FlaggedGame }) {
                   <span className="text-muted-foreground">
                     <bdi>{roleName(p.roleId)}</bdi> · {p.outcome} · {p.status}
                     {p.leftMidGame && " · left early"}
+                    {p.phone && ` · shared phone ${p.phone}`}
                   </span>
                 </li>
               ))}
@@ -82,17 +102,17 @@ function GameRow({ game }: { game: FlaggedGame }) {
             </p>
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Night actions</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Actions and votes</p>
             {game.actions.length ? (
               <ul className="space-y-1">
                 {game.actions.map((a, i) => (
                   <li key={i} className="flex flex-wrap items-center gap-x-1.5">
                     <span className="text-xs text-muted-foreground tabular-nums">
-                      N{a.round} {fmtClock(a.at)}
+                      R{a.round} {fmtClock(a.at)}
                     </span>
                     <PlayerLink user={a.player} />
                     <span>{ACTIONS[a.type] ?? a.type}</span>
-                    {!["skip", "damazeenProtect"].includes(a.type) && <PlayerLink user={a.target} />}
+                    {!NO_TARGET.includes(a.type) && <PlayerLink user={a.target} />}
                     {a.type === "jenabuCompare" && (
                       <>
                         <span>with</span>
@@ -132,6 +152,36 @@ export function GroupCard({ group }: { group: Group }) {
       </CardHeader>
       <CardContent className="p-0 border-t">
         {games.map((g) => (
+          <GameRow key={g._id} game={g} />
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function HellaRoomCard({ room }: { room: HellaRoom }) {
+  return (
+    <Card className="overflow-hidden pb-0 gap-0">
+      <CardHeader className="pb-4">
+        <CardTitle>
+          Room <span className="font-mono">{room._id}</span>
+        </CardTitle>
+        <p className="text-sm text-muted-foreground">
+          {room.firstNight} of {room.played} games won by the village on the first night
+        </p>
+        {room.ba3ati.length > 0 && (
+          <p className="text-sm text-muted-foreground flex flex-wrap gap-x-3 gap-y-1">
+            <span>Wins as Ba3ati:</span>
+            {room.ba3ati.map((b, i) => (
+              <span key={b.user?._id ?? i} className="tabular-nums">
+                <PlayerLink user={b.user} /> {b.wins} of {b.games}
+              </span>
+            ))}
+          </p>
+        )}
+      </CardHeader>
+      <CardContent className="p-0 border-t">
+        {room.games.map((g) => (
           <GameRow key={g._id} game={g} />
         ))}
       </CardContent>

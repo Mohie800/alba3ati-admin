@@ -11,6 +11,7 @@ export const ROLES: Record<string, string> = {
   "7": "بعاتي كبير",
   "8": "جنابو",
   "9": "وَد الزلط",
+  "10": "أهل الحلة", // the plain villager of الحلة
 };
 
 /** Resolve a roleId to its Arabic name, falling back to the raw id, then a dash. */

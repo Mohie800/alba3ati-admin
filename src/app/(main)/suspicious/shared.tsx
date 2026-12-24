@@ -17,25 +17,36 @@ export interface FlaggedGame {
   _id: string;
   roomId: string;
   gameNumber: number;
-  reason: "oneSided" | "sacrifice" | "quick";
+  reason: "oneSided" | "sacrifice" | "quick" | "firstNight" | "samePhone";
   result: string;
   rounds: number;
+  endedBy: "vote" | "night" | "kill" | "chores" | "left" | null;
   endedAt: string;
   seconds: number | null;
   dealtBy: UserRef;
   firstNight: { hits: number; attacks: number };
+  firstVote: { votes: number; hits: number; self: number };
   players: {
     user: UserRef;
     roleId: string | null;
     outcome: "win" | "loss" | "draw";
     status: string;
     leftMidGame: boolean;
+    phone: number | null;
   }[];
   actions: { round: number; type: string; player: UserRef; target: UserRef; target2: UserRef; at: string }[];
 }
 
 export interface Group {
   _id: string;
+  games: FlaggedGame[];
+}
+
+export interface HellaRoom {
+  _id: string;
+  played: number;
+  firstNight: number;
+  ba3ati: { user: UserRef; games: number; wins: number }[];
   games: FlaggedGame[];
 }
 
@@ -47,12 +58,15 @@ export interface Report {
   checked: number;
   players: SuspectRow[];
   groups: Group[];
+  hellaRooms: HellaRoom[];
 }
 
 const REASONS = {
   oneSided: { label: "One-sided setup", cls: "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30" },
   sacrifice: { label: "Sacrifice", cls: "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30" },
   quick: { label: "Repeated quick win", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
+  firstNight: { label: "Repeated first-night win", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
+  samePhone: { label: "Same phone", cls: "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30" },
 };
 
 export const ReasonBadge = ({ reason }: { reason: FlaggedGame["reason"] }) => (
@@ -64,6 +78,14 @@ export const RESULTS: Record<string, string> = {
   "1": "Ba3ati won",
   "2": "Village won",
   "3": "Abu Janzeer won",
+};
+
+export const ENDINGS: Record<string, string> = {
+  vote: "by vote",
+  night: "at night",
+  kill: "by a kill",
+  chores: "by finishing chores",
+  left: "after a player left",
 };
 
 export const ACTIONS: Record<string, string> = {
@@ -79,6 +101,13 @@ export const ACTIONS: Record<string, string> = {
   jenabuCompare: "compared",
   wadAlzalatSplash: "splashed",
   skip: "skipped",
+  hellaKill: "killed",
+  hellaKillBlocked: "tried to kill (shielded)",
+  hellaShield: "shielded",
+  hellaBody: "found the body of",
+  hellaDrum: "called a meeting with the drum",
+  vote: "voted for",
+  voteSkip: "skipped the vote",
 };
 
 export const PlayerLink = ({ user }: { user: UserRef }) =>
