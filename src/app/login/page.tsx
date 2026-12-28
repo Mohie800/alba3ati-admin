@@ -29,7 +29,7 @@ export default function LoginPage() {
         { suppressToast: true },
       );
       setToken(data.data.token);
-      router.push("/dashboard");
+      router.push("/home");
     } catch (err: unknown) {
       const e = err as {
         response?: { status?: number };

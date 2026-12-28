@@ -1,40 +1,60 @@
-﻿"use client";
+"use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import PageHeader from "@/components/PageHeader";
-import ErrorState from "@/components/ErrorState";
-import DataTable, { Column } from "@/components/DataTable";
-import {
-  FilterBar,
-  FilterSearch,
-  FilterSelect,
-  FilterDateRange,
-} from "@/components/FilterBar";
-import { Badge } from "@/components/ui/badge";
-import { useListParams, toQuery, useLatest } from "@/lib/useListParams";
-import api from "@/lib/api";
+import DateFilter from "@/components/DateFilter";
+import { FilterBar, FilterSelect } from "@/components/FilterBar";
+import List, { CardRow, type Column } from "@/components/List";
+import { PresenceDot, type Presence } from "@/components/Presence";
+import Status from "@/components/Status";
+import { count, fmtDate, num } from "@/lib/format";
+import { useList } from "@/lib/useList";
+import { toQuery, useListParams } from "@/lib/useListParams";
 
 interface Player {
   _id: string;
   name: string;
   email: string | null;
-  deviceId: string | null;
   authProvider: "guest" | "google" | "apple";
   coins: number;
   stats?: { gamesPlayed?: number; gamesWon?: number };
-  referredBy: string | null;
   isBanned?: boolean;
   createdAt: string;
+  presence?: Presence;
+  lastSeenAt?: string | null;
 }
 
-const PAGE_SIZE = 20;
+const ACCOUNTS = { guest: "Guest", google: "Google", apple: "Apple" };
+
+const Name = ({ p }: { p: Player }) => (
+  <span className="flex min-w-0 items-center gap-2">
+    <PresenceDot presence={p.presence && { ...p.presence, lastSeenAt: p.lastSeenAt }} />
+    <bdi className="truncate font-medium">{p.name}</bdi>
+    {p.isBanned && <Status tone="red">Banned</Status>}
+  </span>
+);
+
+const columns: Column<Player>[] = [
+  { key: "name", label: "Name", sortKey: "name", render: (p) => <Name p={p} /> },
+  {
+    key: "account",
+    label: "Account",
+    render: (p) => (
+      <>
+        {ACCOUNTS[p.authProvider]}
+        {p.email && <span className="block max-w-56 truncate text-xs text-muted-foreground">{p.email}</span>}
+      </>
+    ),
+  },
+  { key: "coins", label: "Coins", sortKey: "coins", className: "text-right tabular-nums", render: (p) => num(p.coins) },
+  { key: "games", label: "Games", sortKey: "gamesPlayed", className: "text-right tabular-nums", render: (p) => num(p.stats?.gamesPlayed) },
+  { key: "wins", label: "Wins", sortKey: "gamesWon", className: "text-right tabular-nums", render: (p) => num(p.stats?.gamesWon) },
+  { key: "joined", label: "Joined", sortKey: "createdAt", render: (p) => fmtDate(p.createdAt) },
+];
 
 export default function PlayersPage() {
-  const router = useRouter();
-  const { params, set, reset, activeCount, ready } = useListParams({
+  const { params, set, reset, activeCount } = useListParams({
     page: "1",
     search: "",
+    online: "all",
     authProvider: "all",
     activity: "all",
     referred: "all",
@@ -42,143 +62,29 @@ export default function PlayersPage() {
     to: "",
     sort: "-createdAt",
   });
-  const [players, setPlayers] = useState<Player[]>([]);
-  const [pages, setPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const latest = useLatest();
-
-  const fetchPlayers = useCallback(async () => {
-    if (!ready) return;
-    const isLatest = latest();
-    setLoading(true);
-    try {
-      setError(false);
-      const { data } = await api.get("/admin/players", {
-        params: { ...toQuery(params), limit: PAGE_SIZE },
-      });
-      if (!isLatest()) return;
-      setPlayers(data.data.players);
-      setPages(data.data.pages);
-      setTotal(data.data.total ?? 0);
-    } catch {
-      if (isLatest()) setError(true);
-    } finally {
-      if (isLatest()) setLoading(false);
-    }
-  }, [params, ready, latest]);
-
-  useEffect(() => {
-    fetchPlayers();
-  }, [fetchPlayers]);
-
-  const columns: Column<Player>[] = [
-    {
-      key: "name",
-      label: "Name",
-      sortKey: "name",
-      render: (p) => (
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="font-medium truncate">{p.name}</span>
-          {p.isBanned && (
-            <Badge className="bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30 hover:bg-red-500/15">
-              Banned
-            </Badge>
-          )}
-          {p.referredBy && (
-            <Badge variant="outline" className="text-[10px]">
-              Referred
-            </Badge>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: "authProvider",
-      label: "Account",
-      render: (p) =>
-        p.authProvider === "google" || p.authProvider === "apple" ? (
-          <div className="min-w-0">
-            <Badge variant="secondary">{p.authProvider === "apple" ? "Apple" : "Google"}</Badge>
-            {p.email && (
-              <div className="text-xs text-muted-foreground truncate max-w-[200px] mt-0.5">
-                {p.email}
-              </div>
-            )}
-          </div>
-        ) : (
-          <Badge variant="outline">Guest</Badge>
-        ),
-    },
-    {
-      key: "coins",
-      label: "Coins",
-      sortKey: "coins",
-      className: "text-right tabular-nums",
-      render: (p) => (
-        <span className="text-amber-600 dark:text-amber-400 font-medium">
-          {(p.coins ?? 0).toLocaleString()}
-        </span>
-      ),
-    },
-    {
-      key: "gamesPlayed",
-      label: "Games",
-      sortKey: "gamesPlayed",
-      className: "text-right tabular-nums",
-      render: (p) => p.stats?.gamesPlayed ?? 0,
-    },
-    {
-      key: "gamesWon",
-      label: "Wins",
-      sortKey: "gamesWon",
-      className: "text-right tabular-nums",
-      render: (p) => p.stats?.gamesWon ?? 0,
-    },
-    {
-      key: "createdAt",
-      label: "Joined",
-      sortKey: "createdAt",
-      render: (p) =>
-        new Date(p.createdAt).toLocaleString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-    },
-  ];
+  const list = useList<Player>("/admin/players", "players", toQuery(params), { every: 30000 });
 
   return (
     <>
-      <PageHeader
-        title="Players"
-        description={
-          total > 0
-            ? `${total.toLocaleString()} ${activeCount ? "matching" : "registered"} ${
-                total === 1 ? "player" : "players"
-              }`
-            : "Browse and inspect player accounts."
-        }
-      />
-      <FilterBar activeCount={activeCount} onClear={reset}>
-        <FilterSearch
-          value={params.search}
-          onChange={(search) => set({ search })}
-          placeholder="Name, email, device or code…"
+      <FilterBar
+        search={{ value: params.search, onChange: (search) => set({ search }), placeholder: "Name, email, device or code" }}
+        activeCount={activeCount}
+        onClear={reset}
+      >
+        <FilterSelect
+          label="Status"
+          value={params.online}
+          onChange={(online) => set({ online })}
+          options={[
+            { value: "all", label: "All" },
+            { value: "yes", label: "Online now" },
+          ]}
         />
         <FilterSelect
           label="Account"
           value={params.authProvider}
           onChange={(authProvider) => set({ authProvider })}
-          options={[
-            { value: "all", label: "All" },
-            { value: "guest", label: "Guest" },
-            { value: "google", label: "Google" },
-            { value: "apple", label: "Apple" },
-          ]}
+          options={[{ value: "all", label: "All" }, ...Object.entries(ACCOUNTS).map(([value, label]) => ({ value, label }))]}
         />
         <FilterSelect
           label="Activity"
@@ -191,43 +97,37 @@ export default function PlayersPage() {
           ]}
         />
         <FilterSelect
-          label="Referral"
+          label="Invited"
           value={params.referred}
           onChange={(referred) => set({ referred })}
           options={[
             { value: "all", label: "All" },
-            { value: "yes", label: "Referred" },
-            { value: "no", label: "Not referred" },
+            { value: "yes", label: "Invited by a player" },
+            { value: "no", label: "Not invited" },
           ]}
         />
-        <FilterDateRange
-          label="Joined"
-          from={params.from}
-          to={params.to}
-          onChange={(r) => set(r)}
-        />
+        <DateFilter label="Joined" params={params} set={set} />
       </FilterBar>
-      {error ? (
-        <ErrorState title="Failed to load players" onRetry={fetchPlayers} />
-      ) : (
-        <DataTable
-          columns={columns}
-          data={players}
-          page={Number(params.page)}
-          pages={pages}
-          total={total}
-          pageSize={PAGE_SIZE}
-          loading={loading}
-          onPageChange={(p) => set({ page: String(p) })}
-          sort={params.sort}
-          onSortChange={(sort) => set({ sort })}
-          onRowClick={(p) => router.push(`/players/${p._id}`)}
-          emptyMessage={
-            activeCount ? "No players match these filters" : "No players yet"
-          }
-          minWidth={760}
-        />
-      )}
+      <List
+        list={list}
+        columns={columns}
+        href={(p) => `/players/${p._id}`}
+        card={(p) => (
+          <CardRow
+            title={<Name p={p} />}
+            badge={<span className="tabular-nums">{num(p.coins)} coins</span>}
+            detail={`${ACCOUNTS[p.authProvider]} · ${count(p.stats?.gamesPlayed ?? 0, "game")}, ${count(p.stats?.gamesWon ?? 0, "win")}`}
+            side={fmtDate(p.createdAt)}
+          />
+        )}
+        noun={["player", "players"]}
+        empty={activeCount ? "No players match these filters" : "No players yet"}
+        onPage={(p) => set({ page: String(p) })}
+        sort={params.sort}
+        onSort={(sort) => set({ sort })}
+        activeCount={activeCount}
+        onClear={reset}
+      />
     </>
   );
 }

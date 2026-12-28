@@ -1,4 +1,5 @@
 import axios from "axios";
+import { removeToken } from "@/lib/auth";
 
 declare module "axios" {
   export interface AxiosRequestConfig {
@@ -9,6 +10,13 @@ declare module "axios" {
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3009";
+
+/** Full address of an uploaded picture */
+export const mediaUrl = (path: string) => `${API_BASE_URL}${path}`;
+
+/** For uploads and sends, which can take longer than a normal request */
+export const SLOW = { timeout: 120000 };
+export const UPLOAD = { ...SLOW, headers: { "Content-Type": "multipart/form-data" } };
 
 const api = axios.create({
   baseURL: `${API_BASE_URL}/api`,
@@ -46,7 +54,7 @@ api.interceptors.response.use(
 
     if (typeof window !== "undefined") {
       if (status === 401) {
-        localStorage.removeItem("admin_token");
+        removeToken();
         window.dispatchEvent(new Event("admin-auth-expired"));
       } else if (!error.config?.suppressToast) {
         // Auto-toast mutation failures only — list GETs render their own

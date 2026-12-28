@@ -17,61 +17,50 @@ export type StatsTone =
   | "red"
   | "teal";
 
-const TONE_STYLES: Record<StatsTone, { wrap: string; icon: string; accent: string }> = {
+const TONE_STYLES: Record<StatsTone, { wrap: string; icon: string }> = {
   default: {
     wrap: "bg-muted text-muted-foreground",
     icon: "text-muted-foreground",
-    accent: "from-foreground/[0.03] to-transparent",
   },
   sky: {
     wrap: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
     icon: "text-sky-600 dark:text-sky-400",
-    accent: "from-sky-500/[0.08] to-transparent",
   },
   emerald: {
     wrap: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
     icon: "text-emerald-600 dark:text-emerald-400",
-    accent: "from-emerald-500/[0.08] to-transparent",
   },
   amber: {
     wrap: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
     icon: "text-amber-600 dark:text-amber-400",
-    accent: "from-amber-500/[0.08] to-transparent",
   },
   violet: {
     wrap: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
     icon: "text-violet-600 dark:text-violet-400",
-    accent: "from-violet-500/[0.08] to-transparent",
   },
   rose: {
     wrap: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
     icon: "text-rose-600 dark:text-rose-400",
-    accent: "from-rose-500/[0.08] to-transparent",
   },
   indigo: {
     wrap: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
     icon: "text-indigo-600 dark:text-indigo-400",
-    accent: "from-indigo-500/[0.08] to-transparent",
   },
   cyan: {
     wrap: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
     icon: "text-cyan-600 dark:text-cyan-400",
-    accent: "from-cyan-500/[0.08] to-transparent",
   },
   orange: {
     wrap: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
     icon: "text-orange-600 dark:text-orange-400",
-    accent: "from-orange-500/[0.08] to-transparent",
   },
   red: {
     wrap: "bg-red-500/10 text-red-600 dark:text-red-400",
     icon: "text-red-600 dark:text-red-400",
-    accent: "from-red-500/[0.08] to-transparent",
   },
   teal: {
     wrap: "bg-teal-500/10 text-teal-600 dark:text-teal-400",
     icon: "text-teal-600 dark:text-teal-400",
-    accent: "from-teal-500/[0.08] to-transparent",
   },
 };
 
@@ -95,47 +84,24 @@ export default function StatsCard({
   trend,
   loading,
 }: StatsCardProps) {
-  if (loading) {
-    return (
-      <Card className="overflow-hidden">
-        <CardContent className="p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex-1 space-y-2.5">
-              <Skeleton className="h-3.5 w-24" />
-              <Skeleton className="h-8 w-20" />
-              <Skeleton className="h-3 w-16" />
-            </div>
-            <Skeleton className="h-10 w-10 rounded-lg" />
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
   const t = TONE_STYLES[tone];
   const trendUp = trend && trend.value > 0;
   const trendDown = trend && trend.value < 0;
 
   return (
-    <Card className="relative overflow-hidden transition-shadow hover:shadow-md">
-      <div
-        className={cn(
-          "absolute inset-0 bg-gradient-to-br pointer-events-none",
-          t.accent,
-        )}
-      />
-      <CardContent className="relative p-5">
+    <Card className="relative overflow-hidden py-0 md:py-0">
+      <CardContent className="relative p-4 md:p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            <p className="text-xs text-muted-foreground">
               {label}
             </p>
-            <p className="text-[28px] leading-none font-bold mt-2 tabular-nums">
-              {value}
-            </p>
+            <div className="mt-2 text-2xl leading-none font-semibold tabular-nums">
+              {loading ? <Skeleton className="h-6 w-16" /> : value}
+            </div>
             {(hint || trend) && (
-              <div className="mt-2 flex items-center gap-1.5 text-xs">
-                {trend && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                {trend && !loading && (
                   <span
                     className={cn(
                       "inline-flex items-center gap-0.5 font-medium",
@@ -152,14 +118,14 @@ export default function StatsCard({
                   </span>
                 )}
                 {hint && (
-                  <span className="text-muted-foreground">{hint}</span>
+                  <span className="text-muted-foreground">{loading ? "\u00a0" : hint}</span>
                 )}
               </div>
             )}
           </div>
           <div
             className={cn(
-              "shrink-0 w-10 h-10 rounded-lg flex items-center justify-center",
+              "hidden shrink-0 w-9 h-9 rounded-lg items-center justify-center md:flex",
               t.wrap,
             )}
           >

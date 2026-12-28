@@ -26,6 +26,8 @@ export function toast(payload: ToastPayload) {
   );
 }
 
+export const saved = (message = "Saved") => toast({ message, variant: "success" });
+
 export default function Toaster() {
   const [items, setItems] = useState<ToastItem[]>([]);
 
@@ -53,17 +55,17 @@ export default function Toaster() {
     setItems((prev) => prev.filter((t) => t.id !== id));
 
   return (
-    <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none">
+    <div className="fixed top-3 left-3 right-3 sm:left-auto z-[100] flex flex-col items-center sm:items-end gap-2 pointer-events-none">
       {items.map((t) => (
         <div
           key={t.id}
           role="alert"
           className={cn(
-            "pointer-events-auto flex items-start gap-2 rounded-lg border px-3.5 py-2.5 shadow-lg backdrop-blur min-w-[260px] max-w-sm text-sm",
+            "pointer-events-auto flex items-start gap-2 rounded-lg border px-3.5 py-2.5 shadow-lg w-full max-w-sm text-sm",
             t.variant === "error" &&
-              "border-destructive/40 bg-destructive/10 text-destructive",
+              "border-red-300 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200",
             t.variant === "success" &&
-              "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+              "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
             t.variant === "info" && "border-border bg-card text-foreground",
           )}
         >
@@ -76,7 +78,7 @@ export default function Toaster() {
           <span className="flex-1 leading-snug">{t.message}</span>
           <button
             onClick={() => dismiss(t.id)}
-            className="shrink-0 rounded p-0.5 opacity-60 hover:opacity-100 transition-opacity"
+            className="relative shrink-0 rounded p-0.5 opacity-60 hover:opacity-100 before:absolute before:-inset-3.5"
             aria-label="Dismiss"
           >
             <X size={13} />

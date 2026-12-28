@@ -1,12 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState } from "react";
+import Field from "@/components/Field";
+import Panel from "@/components/Panel";
+import { saved } from "@/components/Toaster";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/lib/api";
+import { useCached } from "@/lib/cache";
+import { fmtDateTime } from "@/lib/format";
 
 type Pack = "standard" | "beginner";
 
@@ -33,172 +38,134 @@ const RARITY_TEXT: Record<string, string> = {
   common: "text-muted-foreground",
 };
 
-// Store draws for one player: cards, خردة, progress per pack, stars, last draws, and a card grant.
-export default function PlayerDrawsCard({ playerId }: { playerId: string }) {
-  const [d, setD] = useState<PlayerDraws | null>(null);
-  const [names, setNames] = useState<Record<string, string>>({});
-  const [failed, setFailed] = useState(false);
+/** Store draws of one player: cards, scrap, progress, stars, last draws, and giving cards */
+export default function PlayerDrawsCard({ playerId, onChange }: { playerId: string; onChange: () => void }) {
+  const { data: d, error, refresh } = useCached(`player:${playerId}:draws`, async () => {
+    const { data } = await api.get(`/admin/players/${playerId}/draws`);
+    return data.data as PlayerDraws;
+  });
+  const { data: shop } = useCached("shop-items", async () => {
+    const { data } = await api.get("/admin/shop-items");
+    return data.data as { items: { itemId: string; type: string; name: string; rarity: string }[] };
+  });
   const [card, setCard] = useState<Pack>("standard");
   const [count, setCount] = useState("");
   const [reason, setReason] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState("");
-
-  const load = useCallback(async () => {
-    try {
-      const { data } = await api.get(`/admin/players/${playerId}/draws`);
-      setD(data.data);
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, [playerId]);
-
-  useEffect(() => {
-    load();
-    api
-      .get("/admin/shop-items")
-      .then(({ data }) =>
-        setNames(Object.fromEntries((data.data.items as { itemId: string; name: string }[]).map((i) => [i.itemId, i.name]))),
-      )
-      .catch(() => {});
-  }, [load]);
+  const [busy, setBusy] = useState(false);
+  const n = Math.trunc(Number(count));
+  const nameOf = (id: string) => shop?.items.find((i) => i.itemId === id)?.name || id;
 
   const grant = async () => {
-    const n = parseInt(count, 10);
-    if (!n) return setMsg("Enter a number, negative to take cards.");
-    setSaving(true);
-    setMsg("");
+    setBusy(true);
     try {
-      await api.post(`/admin/players/${playerId}/draw-cards`, { card, count: n, reason: reason.trim() });
+      const { data } = await api.post(`/admin/players/${playerId}/draw-cards`, { card, count: n, reason: reason.trim() });
+      const done = (data.data.count as number | undefined) ?? n;
+      saved(`${done > 0 ? "Gave" : "Took"} ${Math.abs(done)} ${CARD[card]}`);
       setCount("");
       setReason("");
-      setMsg(`${n > 0 ? "Gave" : "Took"} ${Math.abs(n)} ${CARD[card]}.`);
-      load();
+      refresh();
+      onChange();
     } catch {
-      setMsg("Failed. Try again.");
+      /* shown as a toast */
     } finally {
-      setSaving(false);
+      setBusy(false);
     }
   };
 
-  const stars = d ? Object.entries(d.stars).filter(([, n]) => n > 0) : [];
+  if (!d) {
+    return (
+      <Panel title="Store draws">
+        {error ? <p className="text-sm text-muted-foreground">Could not load the draws.</p> : <Skeleton className="h-48" />}
+      </Panel>
+    );
+  }
+  const stars = Object.entries(d.stars).filter(([, v]) => v > 0);
+  const facts: [string, React.ReactNode][] = [
+    ["Permanent pack", `${d.pity.standard} of ${d.hard.standard} to the sure legendary`],
+    ["Starter pack", `${d.beginnerDone} draws, ${d.pity.beginner} of ${d.hard.beginner} to the sure legendary`],
+    ["First 10-coin draw", d.firstCoinUsed ? "Used" : "Not used"],
+    ["Starter gift", d.starterGiftClaimed ? "Claimed" : "Not claimed"],
+    ["Old welcome gift", d.giftClaimed ? "Claimed" : "Not claimed"],
+    ["دكان الخرد this month", `${d.shopBoughtThisMonth} of 5`],
+  ];
 
   return (
-    <Card className="mb-6">
-      <CardHeader>
-        <CardTitle className="text-base">Store Draws</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {failed ? (
-          <p className="text-sm text-muted-foreground">Draws didn&apos;t load (the server may not have draws yet).</p>
-        ) : !d ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {(["standard", "beginner"] as Pack[]).map((p) => (
-                <div key={p} className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground">{CARD[p]}</p>
-                  <p className="text-2xl font-bold">{d.cards[p]}</p>
-                </div>
-              ))}
-              <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">خردة</p>
-                <p className="text-2xl font-bold">{d.scrap}</p>
-              </div>
-              <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Draws (all time)</p>
-                <p className="text-2xl font-bold">{d.totalDraws}</p>
-              </div>
+    <>
+      <Panel title="Store draws">
+        <dl className="grid grid-cols-4 gap-2 text-center">
+          {[
+            [CARD.standard, d.cards.standard],
+            [CARD.beginner, d.cards.beginner],
+            ["خردة", d.scrap],
+            ["All draws", d.totalDraws],
+          ].map(([label, value]) => (
+            <div key={label} className="flex flex-col-reverse justify-end">
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="text-xl font-semibold tabular-nums">{value}</dd>
             </div>
-
-            <div className="grid md:grid-cols-2 gap-3 text-sm">
-              <div className="rounded-lg border p-3 space-y-1">
-                <p>
-                  <span className="text-muted-foreground">Permanent: </span>
-                  {d.pity.standard}/{d.hard.standard} toward the guaranteed legendary
-                </p>
-                <p>
-                  <span className="text-muted-foreground">Starter: </span>
-                  {d.beginnerDone} draws, {d.pity.beginner}/{d.hard.beginner} toward the guaranteed legendary
-                  {" · "}first 10-coin draw {d.firstCoinUsed ? "used" : "not used"}
-                </p>
-                <p>
-                  <span className="text-muted-foreground">Old welcome gift: </span>
-                  {d.giftClaimed ? "claimed" : "not claimed"}
-                  <span className="text-muted-foreground"> · Starter gift: </span>
-                  {d.starterGiftClaimed ? "claimed" : "not claimed"}
-                  <span className="text-muted-foreground"> · دكان الخرد this month: </span>
-                  {d.shopBoughtThisMonth}/5
-                </p>
-              </div>
-              <div className="rounded-lg border p-3">
-                <p className="text-muted-foreground mb-1.5">Stars (extra legendary copies, shown to everyone)</p>
-                {stars.length ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {stars.map(([id, n]) => (
-                      <Badge key={id} variant="outline">
-                        {names[id] || id} ★{n}
-                      </Badge>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-muted-foreground">None</p>
-                )}
-              </div>
+          ))}
+        </dl>
+        <dl className="mt-4 divide-y border-t text-sm">
+          {facts.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-4 py-2">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="text-right">{value}</dd>
             </div>
-
-            <div className="rounded-lg border p-3">
-              <p className="text-sm font-medium mb-2">Give or take cards</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <Select value={card} onValueChange={(v) => setCard(v as Pack)}>
-                  <SelectTrigger className="h-9 w-[150px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="standard">{CARD.standard}</SelectItem>
-                    <SelectItem value="beginner">{CARD.beginner}</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Input
-                  type="number"
-                  className="h-9 w-[110px]"
-                  placeholder="e.g. 10"
-                  value={count}
-                  onChange={(e) => setCount(e.target.value)}
-                />
-                <Input
-                  className="h-9 flex-1 min-w-[180px]"
-                  placeholder="Reason (shown in the coin history)"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                />
-                <Button size="sm" onClick={grant} disabled={saving}>
-                  {saving ? "Saving…" : "Apply"}
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1.5 min-h-4">{msg || "Negative numbers take cards; the count never goes below 0."}</p>
-            </div>
-
-            {d.recent.length > 0 && (
-              <div>
-                <p className="text-sm font-medium mb-2">Last draws</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {d.recent.map((r, i) => (
-                    <span key={i} className="rounded-md border px-2 py-1 text-xs" title={`${PACK[r.banner]} · ${new Date(r.createdAt).toLocaleString()}`}>
-                      <span className={RARITY_TEXT[r.rarity]}>{names[r.itemId] || r.itemId}</span>
-                      <span className="text-muted-foreground">
-                        {r.newItem ? " · new" : r.star ? ` · ★${r.star}` : ` · +${r.scrap} خردة`}
-                      </span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </>
+          ))}
+        </dl>
+        {stars.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {stars.map(([id, v]) => (
+              <Badge key={id} variant="outline">
+                <bdi>{nameOf(id)}</bdi> ★{v}
+              </Badge>
+            ))}
+          </div>
         )}
-      </CardContent>
-    </Card>
+      </Panel>
+      <Panel title="Give or take cards">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-[10rem_8rem_1fr_auto] md:items-end">
+          <Field label="Card">
+            <Select value={card} onValueChange={(v) => setCard(v as Pack)}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="standard">{CARD.standard}</SelectItem>
+                <SelectItem value="beginner">{CARD.beginner}</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Number">
+            <Input type="number" step={1} placeholder="10 or -5" value={count} onChange={(e) => setCount(e.target.value)} />
+          </Field>
+          <div className="col-span-2 md:col-span-1">
+            <Field label="Reason (optional)">
+              <Input value={reason} onChange={(e) => setReason(e.target.value)} dir="auto" />
+            </Field>
+          </div>
+          <Button onClick={grant} disabled={busy || !n} className="col-span-2 md:col-span-1">
+            {busy ? "Saving…" : n < 0 ? "Take cards" : "Give cards"}
+          </Button>
+        </div>
+      </Panel>
+      {d.recent.length > 0 && (
+        <Panel title="Last draws" flush>
+          <ul className="divide-y text-sm">
+            {d.recent.map((r, i) => (
+              <li key={i} className="flex min-h-11 items-center justify-between gap-3 px-4 py-2">
+                <span className="min-w-0">
+                  <bdi className={RARITY_TEXT[r.rarity]}>{nameOf(r.itemId)}</bdi>
+                  <span className="text-muted-foreground">{r.newItem ? " · new" : r.star ? ` · ★${r.star}` : ` · +${r.scrap} خردة`}</span>
+                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {PACK[r.banner]} · {fmtDateTime(r.createdAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+    </>
   );
 }

@@ -117,6 +117,21 @@
 }
 
 @layer base {
+  /* Smaller text and spacing on a computer; phones keep the normal size */
+  :root {
+    --text-meta: 13px;
+  }
+  @media (min-width: 1024px) {
+    :root {
+      font-size: 14px;
+      --text-xs: 11px;
+      --text-meta: 12px;
+      --text-sm: 13px;
+    }
+  }
+  bdi {
+    text-align: left;
+  }
   * {
     @apply border-border outline-ring/50;
   }
