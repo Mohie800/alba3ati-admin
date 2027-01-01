@@ -97,7 +97,7 @@ export default function BanDialog({
               }}
             />
             <p className={cn("text-xs", past ? "text-destructive" : "text-muted-foreground")}>
-              {past ? "Choose a time in the future." : until ? `Ends ${fmtDateTime(until)}. The player sees this date.` : "Permanent, until you unban the phone."}
+              {past ? "Choose a time in the future." : until ? `Ends ${fmtDateTime(until)}. The player sees this date.` : "Permanent, until you unban them."}
             </p>
           </div>
         </div>

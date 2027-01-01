@@ -85,7 +85,7 @@ function useCounts() {
   const tabs: Record<string, number> = {
     "/inbox/reports": data?.reports ?? 0,
     "/inbox/messages": data?.messages ?? 0,
-    "/inbox/suspicious": data?.suspicious ?? 0,
+    "/inbox/suspicious": (data?.suspicious ?? 0) + (data?.frozen ?? 0),
   };
   const sections: Record<string, number> = {
     inbox: Object.values(tabs).reduce((a, b) => a + b, 0),

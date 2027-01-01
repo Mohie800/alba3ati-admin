@@ -57,7 +57,7 @@ const FORMS = {
     button: "Send warning",
   },
 };
-const DONE: Record<Action, string> = { dismissed: "Report dismissed", warned: "Warning sent", banned: "Phone banned" };
+const DONE: Record<Action, string> = { dismissed: "Report dismissed", warned: "Warning sent", banned: "Player banned" };
 const NOTE: Record<string, string> = { warned: "Message sent to the player", banned: "Ban reason" };
 
 export default function ReportDetailPage() {
@@ -212,7 +212,7 @@ export default function ReportDetailPage() {
       <BanDialog
         open={banning}
         onOpenChange={setBanning}
-        title={<>Ban <bdi>{report?.reportedPlayerName}</bdi>&apos;s phone</>}
+        title={<>Ban <bdi>{report?.reportedPlayerName}</bdi></>}
         reasonRequired={false}
         reasonHint={`The player sees this on the ban screen. If empty, they see "${report ? REASONS[report.reason] ?? report.reason : ""}".`}
         onBan={(b) => resolve("banned", b.reason, b.expiresAt)}

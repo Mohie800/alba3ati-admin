@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bug, ChevronRight, Flag, Headphones, Mail, ShieldAlert } from "lucide-react";
+import { Bot, Bug, ChevronRight, Flag, Headphones, Mail, ShieldAlert } from "lucide-react";
 import Panel from "@/components/Panel";
 import { PresenceDot, presenceText, type Presence } from "@/components/Presence";
 import Status from "@/components/Status";
@@ -39,6 +39,7 @@ function Attention() {
   const items = [
     { href: "/inbox/reports", icon: Flag, label: "Pending reports", n: data?.reports },
     { href: "/inbox/messages?status=new", icon: Mail, label: "New messages", n: data?.messages },
+    { href: "/inbox/suspicious#frozen", icon: Bot, label: "Frozen accounts to review", n: data?.frozen },
     { href: "/inbox/suspicious", icon: ShieldAlert, label: "Suspicious groups to review", n: data?.suspicious },
     { href: "/errors?status=new", icon: Bug, label: "New app errors", n: data?.newErrors },
   ];

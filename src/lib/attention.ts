@@ -7,6 +7,8 @@ export interface Attention {
   reports: number;
   messages: number;
   suspicious: number;
+  /** Accounts stopped by the speed check */
+  frozen: number;
   newErrors: number;
 }
 

@@ -76,10 +76,10 @@ export default function Actions({ detail, onChange }: { detail: PlayerDetail; on
   };
 
   const unban = async () => {
-    if (!(await confirmAction({ title: "Unban this phone?", body: <>{name} will be able to play again.</>, confirm: "Unban" }))) return;
+    if (!(await confirmAction({ title: "Unban this player?", body: <>{name} will be able to play again, on every phone they have used.</>, confirm: "Unban" }))) return;
     try {
-      await api.delete(`/admin/bans/${encodeURIComponent(player.deviceId!)}`);
-      saved("Phone unbanned");
+      await api.delete(`/admin/players/${player._id}/ban`);
+      saved("Player unbanned");
       onChange();
     } catch {
       /* shown as a toast */
@@ -118,7 +118,7 @@ export default function Actions({ detail, onChange }: { detail: PlayerDetail; on
             Unban
           </Button>
         ) : (
-          <Button variant="destructive" onClick={() => setBanning(true)} disabled={!player.deviceId} title={player.deviceId ? undefined : "No device ID saved"}>
+          <Button variant="destructive" onClick={() => setBanning(true)}>
             Ban
           </Button>
         )}
@@ -176,14 +176,14 @@ export default function Actions({ detail, onChange }: { detail: PlayerDetail; on
       <BanDialog
         open={banning}
         onOpenChange={setBanning}
-        title={<>Ban {name}&apos;s phone</>}
+        title={<>Ban {name}</>}
+        reasonHint="The player sees this on the ban screen. The ban covers every phone they have used."
         onBan={async (ban) => {
-          await api.post("/admin/bans", {
-            deviceId: player.deviceId,
+          await api.post(`/admin/players/${player._id}/ban`, {
             reason: ban.reason,
             ...(ban.expiresAt && { expiresAt: ban.expiresAt }),
           });
-          saved("Phone banned");
+          saved("Player banned");
           onChange();
           return true;
         }}

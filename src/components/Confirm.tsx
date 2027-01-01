@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 
 interface Question {
-  title: string;
+  title: React.ReactNode;
   body?: React.ReactNode;
   confirm: string;
   destructive?: boolean;

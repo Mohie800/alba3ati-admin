@@ -11,6 +11,7 @@ import { reloadAttention } from "@/lib/attention";
 import { setCached, useCached } from "@/lib/cache";
 import { count, fmtDateTime } from "@/lib/format";
 import { useListParams } from "@/lib/useListParams";
+import FrozenAccounts from "./FrozenAccounts";
 import { GroupCard } from "./GroupCard";
 import { weekOptions, type Group, type HellaRoom, type Report } from "./shared";
 
@@ -47,6 +48,7 @@ export default function SuspiciousGamesPage() {
 
   return (
     <>
+      <FrozenAccounts />
       <div className="mb-2 flex gap-2 max-md:[&>button]:min-w-0 max-md:[&>button]:flex-auto max-md:[&>button>span:first-child]:hidden">
         <FilterSelect label="Week" value={params.week} onChange={(week) => set({ week })} options={weekOptions()} />
         <FilterSelect
@@ -119,7 +121,7 @@ export default function SuspiciousGamesPage() {
             <bdi>الحلة</bdi>: the village wins 7 of 10 games in a row in one room on the first night, or two players are on
             the same phone. Friends who play well together can look the same, so check the votes before acting.
           </p>
-          <p>Nothing is removed or punished automatically.</p>
+          <p>Flagged games are only listed here: nobody is punished for them automatically.</p>
         </div>
       </details>
     </>
