@@ -53,6 +53,7 @@ const COIN_TYPES: Record<string, string> = {
   admin_adjust: "Changed by admin",
   referral_bonus: "Invite reward",
   weekly_reward: "Weekly prize",
+  level_up: "Level up",
   draw: "Store draw",
 };
 export const coinType = (type: string) => {
